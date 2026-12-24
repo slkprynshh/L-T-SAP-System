@@ -43,7 +43,6 @@ public class ValidationAndConstantsTests
 
         Assert.Contains(results, r => r.MemberNames.Contains(nameof(SAPAuthorizationRequestInputModel.RequestTypeID)));
         Assert.Contains(results, r => r.MemberNames.Contains(nameof(SAPAuthorizationRequestInputModel.CompanyID)));
-        Assert.Contains(results, r => r.MemberNames.Contains(nameof(SAPAuthorizationRequestInputModel.UnitID)));
         Assert.Contains(results, r => r.MemberNames.Contains(nameof(SAPAuthorizationRequestInputModel.ModuleID)));
         Assert.Contains(results, r => r.MemberNames.Contains(nameof(SAPAuthorizationRequestInputModel.ProcessID)));
     }
@@ -152,7 +151,6 @@ public class ValidationAndConstantsTests
     {
         RequestTypeID = 1,
         CompanyID = 1,
-        UnitID = 1,
         ModuleID = 1,
         ProcessID = 1,
         Currency = "All"

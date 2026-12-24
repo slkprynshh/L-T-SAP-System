@@ -12,7 +12,6 @@
         </svg>
         <div>
             <h1 class="page-header__title">Approvals Dashboard</h1>
-            <p class="page-header__subtitle">Review and act on SAP authorization requests assigned to you as Power User or HOD</p>
         </div>
     </div>
 </div>
@@ -49,7 +48,7 @@ else
                     <th>Request ID</th>
                     <th>Employee</th>
                     <th>Request Type</th>
-                    <th>Company / Unit</th>
+                    <th>Company</th>
                     <th>SAP Module</th>
                     <th>Process</th>
                     <th>Submitted</th>
@@ -64,7 +63,7 @@ else
                         <td><strong>#@item.RequestID</strong></td>
                         <td>@item.EmployeeName <div style="font-size:11px;color:var(--lt-muted);">PS No: @item.EmployeePsNo</div></td>
                         <td>@item.RequestTypeName</td>
-                        <td>@item.CompanyName <div style="font-size:11px;color:var(--lt-muted);">@item.UnitName</div></td>
+                        <td>@item.CompanyName</td>
                         <td>@item.ModuleName</td>
                         <td>@item.ProcessName</td>
                         <td>@item.CreatedDate.ToLocalTime().ToString("dd MMM yyyy")</td>

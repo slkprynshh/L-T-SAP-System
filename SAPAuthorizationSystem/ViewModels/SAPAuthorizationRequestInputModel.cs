@@ -16,11 +16,6 @@ public class SAPAuthorizationRequestInputModel
     [Range(1, int.MaxValue, ErrorMessage = "Please select a valid company.")]
     public int? CompanyID { get; set; }
 
-    [Display(Name = "Unit")]
-    [Required(ErrorMessage = "Please select a unit.")]
-    [Range(1, int.MaxValue, ErrorMessage = "Please select a valid unit.")]
-    public int? UnitID { get; set; }
-
     [Display(Name = "SAP Module")]
     [Required(ErrorMessage = "Please select a SAP module.")]
     [Range(1, int.MaxValue, ErrorMessage = "Please select a valid SAP module.")]
@@ -31,20 +26,28 @@ public class SAPAuthorizationRequestInputModel
     [Range(1, int.MaxValue, ErrorMessage = "Please select a valid process.")]
     public int? ProcessID { get; set; }
 
+    [Display(Name = "Selected Power User PS No")]
+    [StringLength(50)]
+    public string? SelectedPowerUserPsNo { get; set; }
+
+    [Display(Name = "Selected HOD PS No")]
+    [StringLength(50)]
+    public string? SelectedHODPsNo { get; set; }
+
     [Display(Name = "Plant")]
-    [StringLength(AppConstants.MaxAuthFieldLength, ErrorMessage = "Plant cannot exceed 500 characters.")]
+    [StringLength(250, ErrorMessage = "Plant cannot exceed 250 characters.")]
     public string? Plant { get; set; }
 
     [Display(Name = "Purchasing Group")]
-    [StringLength(AppConstants.MaxAuthFieldLength, ErrorMessage = "Purchasing Group cannot exceed 500 characters.")]
+    [StringLength(250, ErrorMessage = "Purchasing Group cannot exceed 250 characters.")]
     public string? PurchasingGroup { get; set; }
 
     [Display(Name = "Profit Center")]
-    [StringLength(AppConstants.MaxAuthFieldLength, ErrorMessage = "Profit Center cannot exceed 500 characters.")]
+    [StringLength(250, ErrorMessage = "Profit Center cannot exceed 250 characters.")]
     public string? ProfitCenter { get; set; }
 
     [Display(Name = "Cost Center")]
-    [StringLength(AppConstants.MaxAuthFieldLength, ErrorMessage = "Cost Center cannot exceed 500 characters.")]
+    [StringLength(250, ErrorMessage = "Cost Center cannot exceed 250 characters.")]
     public string? CostCenter { get; set; }
 
     [Display(Name = "Currency")]

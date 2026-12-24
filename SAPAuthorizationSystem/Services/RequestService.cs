@@ -83,14 +83,6 @@ public class RequestService : IRequestService
             return ServiceResult<int>.Fail("Please select a valid company.", "Input.CompanyID");
         }
 
-        var unitValid = input.UnitID.HasValue && await _context.Units
-            .AsNoTracking()
-            .AnyAsync(x => x.UnitID == input.UnitID.Value && x.CompanyID == input.CompanyID!.Value && x.IsActive, cancellationToken);
-        if (!unitValid)
-        {
-            return ServiceResult<int>.Fail("The selected unit does not belong to the selected company.", "Input.UnitID");
-        }
-
         var moduleValid = input.ModuleID.HasValue && await _context.SAPModules
             .AsNoTracking()
             .AnyAsync(x => x.ModuleID == input.ModuleID.Value && x.IsActive, cancellationToken);
@@ -107,21 +99,48 @@ public class RequestService : IRequestService
             return ServiceResult<int>.Fail("The selected process does not belong to the selected SAP module.", "Input.ProcessID");
         }
 
-        // Automatic server-side approver assignments (never trusted from browser)
-        var powerUserResult = await _masterDataService.GetPowerUserByProcessAsync(input.ProcessID!.Value, cancellationToken);
-        if (!powerUserResult.Success || powerUserResult.Approver is null)
+        // Approver resolution: use employee-confirmed selection if active in Employee table, otherwise auto-assign
+        ApproverViewModel? powerUserApprover = null;
+        if (!string.IsNullOrWhiteSpace(input.SelectedPowerUserPsNo))
         {
-            return ServiceResult<int>.Fail(powerUserResult.ErrorMessage ?? "No active Power User is configured for the selected process.", "Input.ProcessID");
+            var selectedPu = input.SelectedPowerUserPsNo.Trim();
+            powerUserApprover = await _context.Employees
+                .AsNoTracking()
+                .Where(e => e.PsNo == selectedPu && e.IsActive)
+                .Select(e => new ApproverViewModel { PsNo = e.PsNo, Name = e.Name })
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+        if (powerUserApprover is null)
+        {
+            var powerUserResult = await _masterDataService.GetPowerUserByProcessAsync(input.ProcessID!.Value, cancellationToken);
+            if (!powerUserResult.Success || powerUserResult.Approver is null)
+            {
+                return ServiceResult<int>.Fail(powerUserResult.ErrorMessage ?? "No active Power User is configured for the selected process.", "Input.ProcessID");
+            }
+            powerUserApprover = powerUserResult.Approver;
         }
 
-        var hodResult = await _masterDataService.GetHODByOrganizationAsync(
-            input.CompanyID!.Value,
-            input.UnitID!.Value,
-            employee.DepartmentID,
-            cancellationToken);
-        if (!hodResult.Success || hodResult.Approver is null)
+        ApproverViewModel? hodApprover = null;
+        if (!string.IsNullOrWhiteSpace(input.SelectedHODPsNo))
         {
-            return ServiceResult<int>.Fail(hodResult.ErrorMessage ?? "No active HOD is configured for the selected organization.", "Input.UnitID");
+            var selectedHod = input.SelectedHODPsNo.Trim();
+            hodApprover = await _context.Employees
+                .AsNoTracking()
+                .Where(e => e.PsNo == selectedHod && e.IsActive)
+                .Select(e => new ApproverViewModel { PsNo = e.PsNo, Name = e.Name })
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+        if (hodApprover is null)
+        {
+            var hodResult = await _masterDataService.GetHODByOrganizationAsync(
+                input.CompanyID!.Value,
+                employee.DepartmentID,
+                cancellationToken);
+            if (!hodResult.Success || hodResult.Approver is null)
+            {
+                return ServiceResult<int>.Fail(hodResult.ErrorMessage ?? "No active HOD is configured for the selected organization.", "Input.CompanyID");
+            }
+            hodApprover = hodResult.Approver;
         }
 
         // Validate optional attachment before saving anything
@@ -152,12 +171,11 @@ public class RequestService : IRequestService
             EmployeePsNo = employee.PsNo,
             DepartmentID = employee.DepartmentID,
             CompanyID = input.CompanyID!.Value,
-            UnitID = input.UnitID!.Value,
             ModuleID = input.ModuleID!.Value,
             ProcessID = input.ProcessID!.Value,
-            PowerUserPsNo = powerUserResult.Approver.PsNo,
-            HODPsNo = hodResult.Approver.PsNo,
-            CurrentApproverPsNo = powerUserResult.Approver.PsNo,
+            PowerUserPsNo = powerUserApprover.PsNo,
+            HODPsNo = hodApprover.PsNo,
+            CurrentApproverPsNo = powerUserApprover.PsNo,
             // Preserve exact leading zeros in SAP codes (only trim outer whitespace if present)
             Plant = NormalizeOptionalText(input.Plant),
             PurchasingGroup = NormalizeOptionalText(input.PurchasingGroup),
@@ -181,7 +199,7 @@ public class RequestService : IRequestService
             {
                 RequestID = entity.RequestID,
                 ApproverRole = ApproverRoles.PowerUser,
-                ApproverPsNo = powerUserResult.Approver.PsNo,
+                ApproverPsNo = powerUserApprover.PsNo,
                 ApprovalStatus = ApprovalStatuses.Pending,
                 CreatedDate = now
             };
@@ -315,7 +333,6 @@ public class RequestService : IRequestService
                 query = query.Where(r =>
                     r.RequestType!.RequestTypeName.Contains(term) ||
                     r.Company!.CompanyName.Contains(term) ||
-                    r.Unit!.UnitName.Contains(term) ||
                     r.Module!.ModuleName.Contains(term) ||
                     r.Module!.ModuleCode.Contains(term) ||
                     r.Process!.ProcessName.Contains(term));
@@ -335,7 +352,6 @@ public class RequestService : IRequestService
                 EmployeePsNo = r.EmployeePsNo,
                 EmployeeName = r.Employee!.Name,
                 CompanyName = r.Company!.CompanyName,
-                UnitName = r.Unit!.UnitName,
                 ModuleName = $"{r.Module!.ModuleCode} - {r.Module.ModuleName}",
                 ProcessName = r.Process!.ProcessName,
                 PowerUserPsNo = r.PowerUserPsNo,
@@ -435,7 +451,6 @@ public class RequestService : IRequestService
             .Include(r => r.Employee)
             .Include(r => r.Department)
             .Include(r => r.Company)
-            .Include(r => r.Unit)
             .Include(r => r.Module)
             .Include(r => r.Process)
             .Include(r => r.PowerUser)
@@ -522,7 +537,6 @@ public class RequestService : IRequestService
             EmployeeEmail = req.Employee?.Email ?? string.Empty,
             DepartmentName = req.Department?.DepartmentName ?? string.Empty,
             CompanyName = req.Company?.CompanyName ?? string.Empty,
-            UnitName = req.Unit?.UnitName ?? string.Empty,
             ModuleName = $"{req.Module?.ModuleCode} - {req.Module?.ModuleName}",
             ProcessName = req.Process?.ProcessName ?? string.Empty,
             PowerUserPsNo = req.PowerUserPsNo,

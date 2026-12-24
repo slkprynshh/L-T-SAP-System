@@ -1,0 +1,257 @@
+/* ============================================================================
+   Shakti - Power User & HOD Approval Dashboards (Two-Panel Layout)
+   L&T Energy - CarbonLite Solutions
+   ============================================================================ */
+
+.dashboard-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.summary-card {
+    background: #ffffff;
+    border: 1px solid #d5e0ed;
+    border-left: 4px solid #00458c;
+    border-radius: 8px;
+    padding: 13px 16px;
+    box-shadow: 0 1px 3px rgba(9, 36, 83, 0.05);
+}
+
+.summary-card--pending { border-left-color: #d97706; }
+.summary-card--approved { border-left-color: #16833b; }
+.summary-card--rejected { border-left-color: #dc2626; }
+.summary-card--total { border-left-color: #00458c; }
+
+.summary-card__label {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: #52647c;
+}
+
+.summary-card__value {
+    margin-top: 4px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #092453;
+}
+
+/* Two-Panel Workspace */
+.approval-split {
+    display: grid;
+    grid-template-columns: 380px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.approval-list-panel,
+.approval-detail-panel {
+    background: #ffffff;
+    border: 1px solid #d5e0ed;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(9, 36, 83, 0.05);
+    overflow: hidden;
+    min-width: 0;
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #f5f9fe;
+    border-bottom: 1px solid #d5e0ed;
+}
+
+.panel-header__title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #092453;
+}
+
+.panel-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: #d97706;
+    color: #ffffff;
+}
+
+.panel-filters {
+    padding: 12px 14px;
+    border-bottom: 1px solid #e6edf6;
+    background: #fbfdff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.panel-filters__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.panel-filters .form-control,
+.panel-filters .form-select {
+    height: 32px;
+    font-size: 12.5px;
+    padding: 4px 10px;
+}
+
+.request-queue {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 620px;
+    overflow-y: auto;
+}
+
+.request-queue__item {
+    border-bottom: 1px solid #edf2f7;
+}
+
+.request-queue__item:last-child {
+    border-bottom: none;
+}
+
+.request-queue__link {
+    display: block;
+    padding: 12px 14px;
+    text-decoration: none;
+    color: #172b4d;
+    border-left: 3px solid transparent;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.request-queue__link:hover {
+    background: #f5f9ff;
+}
+
+.request-queue__link.is-selected {
+    background: #edf4fc;
+    border-left-color: #00458c;
+}
+
+.request-queue__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.request-queue__id {
+    font-size: 13px;
+    font-weight: 700;
+    color: #092453;
+}
+
+.request-queue__meta {
+    font-size: 12px;
+    color: #52647c;
+    line-height: 1.35;
+}
+
+.request-queue__footer {
+    padding: 10px 14px;
+    border-top: 1px solid #e6edf6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #52647c;
+    background: #fbfdff;
+}
+
+.detail-body {
+    padding: 16px 20px 20px;
+}
+
+.detail-section {
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.detail-section:last-child {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: none;
+}
+
+.detail-section__title {
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #092453;
+}
+
+.pu-comments-box {
+    padding: 11px 14px;
+    background: #edf4fc;
+    border: 1px solid #c5daf2;
+    border-left: 4px solid #00458c;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.action-box {
+    padding: 14px 16px;
+    background: #f9fbfe;
+    border: 1px solid #d5e0ed;
+    border-radius: 8px;
+}
+
+.action-box__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.action-box__buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.detail-empty {
+    padding: 56px 24px;
+    text-align: center;
+    color: #52647c;
+}
+
+@media (max-width: 1100px) {
+    .approval-split {
+        grid-template-columns: 1fr;
+    }
+
+    .request-queue {
+        max-height: 360px;
+    }
+}
+
+@media (max-width: 767px) {
+    .dashboard-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    .dashboard-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}

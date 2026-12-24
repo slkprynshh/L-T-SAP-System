@@ -7,13 +7,12 @@ public interface IMasterDataService
 {
     Task<IReadOnlyList<DropdownItemViewModel>> GetActiveRequestTypesAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<DropdownItemViewModel>> GetActiveCompaniesAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<DropdownItemViewModel>> GetUnitsByCompanyAsync(int companyId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<DropdownItemViewModel>> GetActiveModulesAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<DropdownItemViewModel>> GetProcessesByModuleAsync(int moduleId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<DropdownItemViewModel>> GetActiveDepartmentsAsync(CancellationToken cancellationToken = default);
 
     Task<ApproverResult> GetPowerUserByProcessAsync(int processId, CancellationToken cancellationToken = default);
-    Task<ApproverResult> GetHODByOrganizationAsync(int companyId, int unitId, int departmentId, CancellationToken cancellationToken = default);
+    Task<ApproverResult> GetHODByOrganizationAsync(int companyId, int departmentId, CancellationToken cancellationToken = default);
 }
 
 public record ApproverResult(bool Success, ApproverViewModel? Approver, string? ErrorMessage);

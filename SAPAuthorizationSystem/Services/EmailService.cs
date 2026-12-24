@@ -182,7 +182,7 @@ public class EmailService : IEmailService
         AppendRow(sb, "Request ID", $"#{request.RequestID}");
         AppendRow(sb, "Employee", $"{request.EmployeeName} (PS No: {request.EmployeePsNo})");
         AppendRow(sb, "Request Type", request.RequestTypeName);
-        AppendRow(sb, "Company / Unit", $"{request.CompanyName} / {request.UnitName}");
+        AppendRow(sb, "Company", request.CompanyName);
         AppendRow(sb, "SAP Module", request.ModuleName);
         AppendRow(sb, "Process", request.ProcessName);
         AppendRow(sb, "Current Status", RequestStatuses.GetDisplayLabel(request.RequestStatus));

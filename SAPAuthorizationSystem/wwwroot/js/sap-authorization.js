@@ -12,7 +12,6 @@
 
     const requestTypeSelect = document.getElementById("requestTypeSelect");
     const companySelect = document.getElementById("companySelect");
-    const unitSelect = document.getElementById("unitSelect");
     const moduleSelect = document.getElementById("moduleSelect");
     const processSelect = document.getElementById("processSelect");
 
@@ -25,6 +24,51 @@
     const hodName = document.getElementById("hodName");
     const hodPsNo = document.getElementById("hodPsNo");
     const hodError = document.getElementById("hodError");
+
+    const powerUserSelect = document.getElementById("powerUserSelect");
+    const confirmPowerUserBtn = document.getElementById("confirmPowerUserBtn");
+    const hodSelect = document.getElementById("hodSelect");
+    const confirmHodBtn = document.getElementById("confirmHodBtn");
+
+    if (powerUserSelect && confirmPowerUserBtn) {
+        powerUserSelect.addEventListener("change", function () {
+            const opt = powerUserSelect.options[powerUserSelect.selectedIndex];
+            if (powerUserSelect.value && opt) {
+                setPowerUserState(opt.getAttribute("data-name") || "Power User", powerUserSelect.value, "", false);
+                confirmPowerUserBtn.textContent = "Confirm";
+            }
+        });
+        confirmPowerUserBtn.addEventListener("click", function () {
+            const opt = powerUserSelect.options[powerUserSelect.selectedIndex];
+            if (!powerUserSelect.value || !opt) {
+                powerUserError.textContent = "Please select a Power User from the list first.";
+                return;
+            }
+            setPowerUserState(opt.getAttribute("data-name") || "Power User", powerUserSelect.value, "", false);
+            confirmPowerUserBtn.textContent = "Confirmed ✓";
+            isDirty = true;
+        });
+    }
+
+    if (hodSelect && confirmHodBtn) {
+        hodSelect.addEventListener("change", function () {
+            const opt = hodSelect.options[hodSelect.selectedIndex];
+            if (hodSelect.value && opt) {
+                setHODState(opt.getAttribute("data-name") || "HOD", hodSelect.value, "", false);
+                confirmHodBtn.textContent = "Confirm";
+            }
+        });
+        confirmHodBtn.addEventListener("click", function () {
+            const opt = hodSelect.options[hodSelect.selectedIndex];
+            if (!hodSelect.value || !opt) {
+                hodError.textContent = "Please select an HOD from the list first.";
+                return;
+            }
+            setHODState(opt.getAttribute("data-name") || "HOD", hodSelect.value, "", false);
+            confirmHodBtn.textContent = "Confirmed ✓";
+            isDirty = true;
+        });
+    }
 
     const remarks = document.getElementById("remarks");
     const remarksCounter = document.getElementById("remarksCounter");
@@ -49,7 +93,6 @@
     let hasValidPowerUser = Boolean(powerUserPsNo && powerUserPsNo.textContent && !powerUserPsNo.textContent.includes("—"));
     let hasValidHOD = Boolean(hodPsNo && hodPsNo.textContent && !hodPsNo.textContent.includes("—"));
 
-    let unitsAbort = null;
     let processesAbort = null;
     let puAbort = null;
     let hodAbort = null;
@@ -103,58 +146,20 @@
         hasValidHOD = Boolean(!errorText && !isLoading && psNo && psNo !== "—");
     }
 
-    // Company -> Units (reset Unit & HOD)
+    // Company -> HOD (server resolves DepartmentID from authenticated employee)
     companySelect.addEventListener("change", async function () {
-        if (unitsAbort) unitsAbort.abort();
         if (hodAbort) hodAbort.abort();
-
-        resetSelect(unitSelect, "Select Unit", true);
         setHODState("HOD", "—", "", false);
         window.ShaktiValidation?.clearFieldError("Input.CompanyID");
-        window.ShaktiValidation?.clearFieldError("Input.UnitID");
 
         const companyId = companySelect.value;
         if (!companyId) return;
-
-        unitsAbort = new AbortController();
-        resetSelect(unitSelect, "Loading units...", true);
-
-        try {
-            const response = await fetch(buildHandlerUrl("Units", { companyId }), {
-                signal: unitsAbort.signal,
-                headers: { "Accept": "application/json" }
-            });
-            if (!response.ok) {
-                throw new Error("Unable to load units for the selected company.");
-            }
-            const units = await response.json();
-            if (!Array.isArray(units) || units.length === 0) {
-                resetSelect(unitSelect, "No active units found", true);
-                return;
-            }
-            populateSelect(unitSelect, "Select Unit", units);
-        } catch (err) {
-            if (err.name === "AbortError") return;
-            resetSelect(unitSelect, "Unable to load units", true);
-            window.ShaktiValidation?.setFieldError("Input.UnitID", "Unable to load units. Please try again.");
-        }
-    });
-
-    // Unit -> HOD (server resolves DepartmentID from authenticated employee)
-    unitSelect.addEventListener("change", async function () {
-        if (hodAbort) hodAbort.abort();
-        setHODState("HOD", "—", "", false);
-        window.ShaktiValidation?.clearFieldError("Input.UnitID");
-
-        const companyId = companySelect.value;
-        const unitId = unitSelect.value;
-        if (!companyId || !unitId) return;
 
         hodAbort = new AbortController();
         setHODState("Loading...", "—", "", true);
 
         try {
-            const response = await fetch(buildHandlerUrl("HOD", { companyId, unitId }), {
+            const response = await fetch(buildHandlerUrl("HOD", { companyId }), {
                 signal: hodAbort.signal,
                 headers: { "Accept": "application/json" }
             });
@@ -247,6 +252,25 @@
         remarks.addEventListener("input", updateRemarksCounter);
         updateRemarksCounter();
     }
+
+    // Live 250-character counters & strict limit for Section 5 Authorization Information textareas
+    document.querySelectorAll("textarea[data-char-limit][data-counter-target]").forEach(function (textarea) {
+        const limit = Number(textarea.getAttribute("data-char-limit")) || 250;
+        const counterEl = document.getElementById(textarea.getAttribute("data-counter-target"));
+        if (!counterEl) return;
+
+        function updateCounter() {
+            if (textarea.value.length > limit) {
+                textarea.value = textarea.value.slice(0, limit);
+            }
+            const len = textarea.value.length;
+            counterEl.textContent = `${len} / ${limit} characters`;
+            counterEl.classList.toggle("is-limit", len >= limit);
+        }
+
+        textarea.addEventListener("input", updateCounter);
+        updateCounter();
+    });
 
     // Attachment drag & drop + validation
     function formatFileSize(bytes) {
@@ -374,10 +398,6 @@
             window.ShaktiValidation?.setFieldError("Input.CompanyID", "Please select a company.");
             valid = false;
         }
-        if (!unitSelect.value) {
-            window.ShaktiValidation?.setFieldError("Input.UnitID", "Please select a unit.");
-            valid = false;
-        }
         if (!moduleSelect.value) {
             window.ShaktiValidation?.setFieldError("Input.ModuleID", "Please select a SAP module.");
             valid = false;
@@ -392,7 +412,7 @@
             }
             valid = false;
         }
-        if (unitSelect.value && !hasValidHOD) {
+        if (companySelect.value && !hasValidHOD) {
             if (!hodError.textContent) {
                 hodError.textContent = "No active HOD is configured for the selected organization.";
             }

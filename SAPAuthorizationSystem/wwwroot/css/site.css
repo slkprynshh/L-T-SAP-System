@@ -958,15 +958,25 @@ textarea.form-control {
 }
 
 .corporate-footer__inner {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+    text-align: center;
     gap: 12px;
     flex-wrap: wrap;
 }
 
 .corporate-footer__system {
+    position: absolute;
+    right: 0;
     font-weight: 600;
+}
+
+@media (max-width: 767px) {
+    .corporate-footer__system {
+        position: static;
+    }
 }
 
 /* Modal */

@@ -9,9 +9,8 @@
 --   * No ProcessLevel column
 --   * No separate email-related database tables
 --   * SAP authorization fields are NVARCHAR(500) to preserve leading zeros
---   * Composite FKs guarantee Company->Unit and SAPModule->Process integrity
 --   * Filtered unique indexes guarantee 1 active Power User per Process and
---     1 active HOD per (CompanyID, UnitID, DepartmentID)
+--     1 active HOD per (CompanyID, DepartmentID)
 --   * Non-destructive: uses IF OBJECT_ID ... IS NULL checks
 --   * Does NOT insert fake production employee or recipient records
 -- ============================================================================
@@ -73,21 +72,7 @@ CREATE TABLE dbo.Department (
 );
 GO
 
--- 5. Unit (belongs to Company)
-IF OBJECT_ID(N'dbo.Unit', N'U') IS NULL
-CREATE TABLE dbo.Unit (
-    UnitID       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Unit PRIMARY KEY,
-    CompanyID    INT               NOT NULL CONSTRAINT FK_Unit_Company REFERENCES dbo.Company(CompanyID),
-    UnitCode     NVARCHAR(50)      NOT NULL,
-    UnitName     NVARCHAR(200)     NOT NULL,
-    IsActive     BIT               NOT NULL CONSTRAINT DF_Unit_IsActive DEFAULT (1),
-    CreatedDate  DATETIME2(3)      NOT NULL CONSTRAINT DF_Unit_CreatedDate DEFAULT (SYSUTCDATETIME()),
-    CONSTRAINT UQ_Unit_Company_UnitCode UNIQUE (CompanyID, UnitCode),
-    CONSTRAINT UQ_Unit_Company_UnitID   UNIQUE (CompanyID, UnitID)
-);
-GO
-
--- 6. Process (belongs to SAPModule)
+-- 5. Process (belongs to SAPModule)
 IF OBJECT_ID(N'dbo.Process', N'U') IS NULL
 CREATE TABLE dbo.Process (
     ProcessID    INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Process PRIMARY KEY,
@@ -139,24 +124,21 @@ CREATE UNIQUE NONCLUSTERED INDEX UX_PowerUser_ActiveProcess
     WHERE IsActive = 1;
 GO
 
--- 9. HODAssignment (one active HOD per Company + Unit + Department)
+-- 8. HODAssignment (one active HOD per Company + Department)
 IF OBJECT_ID(N'dbo.HODAssignment', N'U') IS NULL
 CREATE TABLE dbo.HODAssignment (
     HODAssignmentID  INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_HODAssignment PRIMARY KEY,
     CompanyID        INT               NOT NULL CONSTRAINT FK_HODAssignment_Company REFERENCES dbo.Company(CompanyID),
-    UnitID           INT               NOT NULL,
     DepartmentID     INT               NOT NULL CONSTRAINT FK_HODAssignment_Department REFERENCES dbo.Department(DepartmentID),
     PsNo             NVARCHAR(50)      NOT NULL CONSTRAINT FK_HODAssignment_Employee REFERENCES dbo.Employee(PsNo),
     IsActive         BIT               NOT NULL CONSTRAINT DF_HODAssignment_IsActive DEFAULT (1),
-    CreatedDate      DATETIME2(3)      NOT NULL CONSTRAINT DF_HODAssignment_CreatedDate DEFAULT (SYSUTCDATETIME()),
-    CONSTRAINT FK_HODAssignment_CompanyUnit FOREIGN KEY (CompanyID, UnitID)
-        REFERENCES dbo.Unit (CompanyID, UnitID)
+    CreatedDate      DATETIME2(3)      NOT NULL CONSTRAINT DF_HODAssignment_CreatedDate DEFAULT (SYSUTCDATETIME())
 );
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_HODAssignment_ActiveOrg' AND object_id = OBJECT_ID(N'dbo.HODAssignment'))
 CREATE UNIQUE NONCLUSTERED INDEX UX_HODAssignment_ActiveOrg
-    ON dbo.HODAssignment (CompanyID, UnitID, DepartmentID)
+    ON dbo.HODAssignment (CompanyID, DepartmentID)
     WHERE IsActive = 1;
 GO
 
@@ -168,7 +150,6 @@ CREATE TABLE dbo.SAPAuthorizationRequest (
     EmployeePsNo         NVARCHAR(50)      NOT NULL CONSTRAINT FK_SAPAuthReq_Employee REFERENCES dbo.Employee(PsNo),
     DepartmentID         INT               NOT NULL CONSTRAINT FK_SAPAuthReq_Department REFERENCES dbo.Department(DepartmentID),
     CompanyID            INT               NOT NULL CONSTRAINT FK_SAPAuthReq_Company REFERENCES dbo.Company(CompanyID),
-    UnitID               INT               NOT NULL,
     ModuleID             INT               NOT NULL CONSTRAINT FK_SAPAuthReq_SAPModule REFERENCES dbo.SAPModule(ModuleID),
     ProcessID            INT               NOT NULL,
     PowerUserPsNo        NVARCHAR(50)      NOT NULL CONSTRAINT FK_SAPAuthReq_PowerUserEmployee REFERENCES dbo.Employee(PsNo),
@@ -185,8 +166,6 @@ CREATE TABLE dbo.SAPAuthorizationRequest (
     CreatedDate          DATETIME2(3)      NOT NULL CONSTRAINT DF_SAPAuthReq_CreatedDate DEFAULT (SYSUTCDATETIME()),
     UpdatedDate          DATETIME2(3)      NOT NULL CONSTRAINT DF_SAPAuthReq_UpdatedDate DEFAULT (SYSUTCDATETIME()),
     CompletedDate        DATETIME2(3)      NULL,
-    CONSTRAINT FK_SAPAuthReq_CompanyUnit FOREIGN KEY (CompanyID, UnitID)
-        REFERENCES dbo.Unit (CompanyID, UnitID),
     CONSTRAINT FK_SAPAuthReq_ModuleProcess FOREIGN KEY (ModuleID, ProcessID)
         REFERENCES dbo.Process (ModuleID, ProcessID),
     CONSTRAINT CK_SAPAuthReq_RequestStatus CHECK (

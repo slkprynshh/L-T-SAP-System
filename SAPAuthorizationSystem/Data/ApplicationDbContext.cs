@@ -17,7 +17,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<PowerUser> PowerUsers => Set<PowerUser>();
     public DbSet<HODAssignment> HODAssignments => Set<HODAssignment>();
     public DbSet<Department> Departments => Set<Department>();
-    public DbSet<Unit> Units => Set<Unit>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<SAPAuthorizationRequest> SAPAuthorizationRequests => Set<SAPAuthorizationRequest>();
     public DbSet<RequestApproval> RequestApprovals => Set<RequestApproval>();

@@ -72,17 +72,6 @@
                     }
                 </a>
             </li>
-            <li>
-                <a asp-page="/Reports/Index" class="nav-link @(IsActive("/Reports") ? "is-active" : "")">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <line x1="4" y1="20" x2="20" y2="20"></line>
-                        <rect x="6" y="12" width="3" height="8" rx="0.5"></rect>
-                        <rect x="11" y="8" width="3" height="12" rx="0.5"></rect>
-                        <rect x="16" y="5" width="3" height="15" rx="0.5"></rect>
-                    </svg>
-                    <span>Reports</span>
-                </a>
-            </li>
             @if (employee?.IsAdmin == true)
             {
                 <li class="nav-dropdown" data-dropdown>
@@ -102,8 +91,9 @@
                         </svg>
                     </button>
                     <ul class="nav-dropdown__menu" role="menu">
-                        <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="companies">Companies &amp; Units</a></li>
-                        <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="modules">SAP Modules &amp; Processes</a></li>
+                        <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="companies">Companies</a></li>
+                        <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="modules">SAP Modules</a></li>
+                        <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="processes">Processes</a></li>
                         <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="powerusers">Power User Assignments</a></li>
                         <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="hods">HOD Assignments</a></li>
                     </ul>

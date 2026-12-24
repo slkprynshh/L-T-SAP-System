@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using SAPAuthorizationSystem.Constants;
+using SAPAuthorizationSystem.Data;
 using SAPAuthorizationSystem.Services.Interfaces;
 using SAPAuthorizationSystem.ViewModels;
 
@@ -14,17 +16,20 @@ public class CreateModel : PageModel
     private readonly IRequestService _requestService;
     private readonly IMasterDataService _masterDataService;
     private readonly IEmployeeService _employeeService;
+    private readonly ApplicationDbContext _context;
     private readonly ILogger<CreateModel> _logger;
 
     public CreateModel(
         IRequestService requestService,
         IMasterDataService masterDataService,
         IEmployeeService employeeService,
+        ApplicationDbContext context,
         ILogger<CreateModel> logger)
     {
         _requestService = requestService;
         _masterDataService = masterDataService;
         _employeeService = employeeService;
+        _context = context;
         _logger = logger;
     }
 
@@ -39,10 +44,10 @@ public class CreateModel : PageModel
 
     public SelectList RequestTypes { get; private set; } = new(Array.Empty<SelectListItem>());
     public SelectList Companies { get; private set; } = new(Array.Empty<SelectListItem>());
-    public SelectList Units { get; private set; } = new(Array.Empty<SelectListItem>());
     public SelectList SAPModules { get; private set; } = new(Array.Empty<SelectListItem>());
     public SelectList Processes { get; private set; } = new(Array.Empty<SelectListItem>());
     public SelectList Currencies { get; private set; } = new(Array.Empty<SelectListItem>());
+    public IReadOnlyList<ApproverViewModel> ApproverDirectory { get; private set; } = Array.Empty<ApproverViewModel>();
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
@@ -57,17 +62,6 @@ public class CreateModel : PageModel
 
         await LoadDropdownsAsync(cancellationToken);
         return Page();
-    }
-
-    public async Task<IActionResult> OnGetUnitsAsync(int companyId, CancellationToken cancellationToken)
-    {
-        if (companyId <= 0)
-        {
-            return BadRequest(new { message = "Please select a valid company." });
-        }
-
-        var units = await _masterDataService.GetUnitsByCompanyAsync(companyId, cancellationToken);
-        return new JsonResult(units);
     }
 
     public async Task<IActionResult> OnGetProcessesAsync(int moduleId, CancellationToken cancellationToken)
@@ -97,11 +91,11 @@ public class CreateModel : PageModel
         return new JsonResult(result.Approver);
     }
 
-    public async Task<IActionResult> OnGetHODAsync(int companyId, int unitId, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnGetHODAsync(int companyId, CancellationToken cancellationToken)
     {
-        if (companyId <= 0 || unitId <= 0)
+        if (companyId <= 0)
         {
-            return BadRequest(new { message = "Please select a valid company and unit." });
+            return BadRequest(new { message = "Please select a valid company." });
         }
 
         var employee = await _employeeService.ResolveAuthenticatedEmployeeAsync(User, cancellationToken);
@@ -111,7 +105,7 @@ public class CreateModel : PageModel
         }
 
         // DepartmentID is ALWAYS read from the trusted server-side employee profile
-        var result = await _masterDataService.GetHODByOrganizationAsync(companyId, unitId, employee.DepartmentID, cancellationToken);
+        var result = await _masterDataService.GetHODByOrganizationAsync(companyId, employee.DepartmentID, cancellationToken);
         if (!result.Success || result.Approver is null)
         {
             return NotFound(new { message = result.ErrorMessage ?? "No active HOD is configured for the selected organization." });
@@ -181,11 +175,6 @@ public class CreateModel : PageModel
         Companies = new SelectList(companies, nameof(DropdownItemViewModel.Id), nameof(DropdownItemViewModel.Name), Input.CompanyID);
         SAPModules = new SelectList(modules, nameof(DropdownItemViewModel.Id), nameof(DropdownItemViewModel.Name), Input.ModuleID);
 
-        var units = Input.CompanyID.HasValue && Input.CompanyID.Value > 0
-            ? await _masterDataService.GetUnitsByCompanyAsync(Input.CompanyID.Value, cancellationToken)
-            : Array.Empty<DropdownItemViewModel>();
-        Units = new SelectList(units, nameof(DropdownItemViewModel.Id), nameof(DropdownItemViewModel.Name), Input.UnitID);
-
         var processes = Input.ModuleID.HasValue && Input.ModuleID.Value > 0
             ? await _masterDataService.GetProcessesByModuleAsync(Input.ModuleID.Value, cancellationToken)
             : Array.Empty<DropdownItemViewModel>();
@@ -193,6 +182,13 @@ public class CreateModel : PageModel
 
         var currencyItems = AppConstants.ValidCurrencies.Select(c => new SelectListItem(c, c)).ToList();
         Currencies = new SelectList(currencyItems, nameof(SelectListItem.Value), nameof(SelectListItem.Text), Input.Currency ?? "All");
+
+        ApproverDirectory = await _context.Employees
+            .AsNoTracking()
+            .Where(e => e.IsActive)
+            .OrderBy(e => e.Name)
+            .Select(e => new ApproverViewModel { PsNo = e.PsNo, Name = e.Name })
+            .ToListAsync(cancellationToken);
     }
 
     private async Task LoadApproverPreviewsAsync(CancellationToken cancellationToken)
@@ -204,9 +200,9 @@ public class CreateModel : PageModel
             else PowerUserError = pu.ErrorMessage;
         }
 
-        if (CurrentEmployee is not null && Input.CompanyID.HasValue && Input.CompanyID.Value > 0 && Input.UnitID.HasValue && Input.UnitID.Value > 0)
+        if (CurrentEmployee is not null && Input.CompanyID.HasValue && Input.CompanyID.Value > 0)
         {
-            var hod = await _masterDataService.GetHODByOrganizationAsync(Input.CompanyID.Value, Input.UnitID.Value, CurrentEmployee.DepartmentID, cancellationToken);
+            var hod = await _masterDataService.GetHODByOrganizationAsync(Input.CompanyID.Value, CurrentEmployee.DepartmentID, cancellationToken);
             if (hod.Success) AssignedHOD = hod.Approver;
             else HODError = hod.ErrorMessage;
         }

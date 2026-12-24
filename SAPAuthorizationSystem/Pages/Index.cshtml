@@ -18,25 +18,6 @@
     <a asp-page="/SAPAuthorization/Create" class="btn btn-primary">New Authorization Request</a>
 </div>
 
-<div class="kpi-grid">
-    <div class="kpi-card">
-        <div class="kpi-card__label">Total Visible Requests</div>
-        <div class="kpi-card__value">@Model.Summary.TotalRequests</div>
-    </div>
-    <div class="kpi-card is-amber">
-        <div class="kpi-card__label">Pending My Approval</div>
-        <div class="kpi-card__value">@Model.PendingApprovalsCount</div>
-    </div>
-    <div class="kpi-card is-green">
-        <div class="kpi-card__label">Approved</div>
-        <div class="kpi-card__value">@Model.Summary.ApprovedCount</div>
-    </div>
-    <div class="kpi-card is-red">
-        <div class="kpi-card__label">Rejected</div>
-        <div class="kpi-card__value">@Model.Summary.RejectedCount</div>
-    </div>
-</div>
-
 <div class="section-heading">
     <div class="section-heading__left">
         <h2 class="section-heading__title">My Recent Requests</h2>

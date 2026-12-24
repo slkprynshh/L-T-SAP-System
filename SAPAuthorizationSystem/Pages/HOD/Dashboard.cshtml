@@ -1,0 +1,220 @@
+@page
+@model SAPAuthorizationSystem.Pages.HOD.DashboardModel
+@{
+    ViewData["Title"] = "HOD Approval Dashboard";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/sap-authorization.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/approval-dashboard.css" asp-append-version="true" />
+}
+
+<div class="page-header">
+    <div class="page-header__title-wrap">
+        <svg class="page-header__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 2l8 4v6c0 5-3.5 9.5-8 10-4.5-.5-8-5-8-10V6l8-4z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+        </svg>
+        <div>
+            <h1 class="page-header__title">HOD Approval Dashboard</h1>
+        </div>
+    </div>
+</div>
+
+<div class="approval-split">
+    <!-- Left Panel: Queue & Filters -->
+    <aside class="approval-list-panel" aria-label="HOD Approval Queue">
+        <div class="panel-header">
+            <h2 class="panel-header__title">Forwarded Requests</h2>
+            <span class="panel-count-pill">@Model.PendingCount</span>
+        </div>
+
+        <form method="get" class="panel-filters">
+            <input type="text" name="SearchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Search ID, PS No, name, process..." />
+            <div class="panel-filters__row">
+                <select name="CompanyID" asp-items="Model.Companies" class="form-select">
+                    <option value="">All Companies</option>
+                </select>
+                <select name="ModuleID" asp-items="Model.Modules" class="form-select">
+                    <option value="">All Modules</option>
+                </select>
+            </div>
+            <div style="display:flex;gap:6px;">
+                <select name="Status" class="form-select" style="flex:1;">
+                    <option value="">All Statuses</option>
+                    <option value="@RequestStatuses.PendingHOD" selected="@(Model.Status == RequestStatuses.PendingHOD)">Pending HOD Approval</option>
+                    <option value="@RequestStatuses.Approved" selected="@(Model.Status == RequestStatuses.Approved)">Approved</option>
+                    <option value="@RequestStatuses.RejectedByHOD" selected="@(Model.Status == RequestStatuses.RejectedByHOD)">Rejected by HOD</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm" style="height:32px;">Filter</button>
+                <a asp-page="/HOD/Dashboard" class="btn btn-outline btn-sm" style="height:32px;">Reset</a>
+            </div>
+        </form>
+
+        @if (Model.Requests.Items.Count == 0)
+        {
+            <div class="detail-empty">No forwarded requests awaiting your review.</div>
+        }
+        else
+        {
+            <ul class="request-queue">
+                @foreach (var item in Model.Requests.Items)
+                {
+                    <li class="request-queue__item">
+                        <a asp-page="/HOD/Dashboard"
+                           asp-route-SelectedId="@item.RequestID"
+                           asp-route-SearchTerm="@Model.SearchTerm"
+                           asp-route-CompanyID="@Model.CompanyID"
+                           asp-route-ModuleID="@Model.ModuleID"
+                           asp-route-Status="@Model.Status"
+                           asp-route-PageNumber="@Model.Requests.PageNumber"
+                           class="request-queue__link @(Model.SelectedId == item.RequestID ? "is-selected" : "")">
+                            <div class="request-queue__top">
+                                <span class="request-queue__id">#@item.RequestID &middot; @item.EmployeeName</span>
+                                <span class="@RequestStatuses.GetBadgeCssClass(item.RequestStatus)">@(item.RequestStatus == RequestStatuses.PendingHOD ? "Pending" : RequestStatuses.GetDisplayLabel(item.RequestStatus))</span>
+                            </div>
+                            <div class="request-queue__meta">
+                                PS No: @item.EmployeePsNo &middot; @item.ModuleName<br />
+                                @item.ProcessName &middot; @item.UpdatedDate.ToLocalTime().ToString("dd MMM yyyy")
+                            </div>
+                        </a>
+                    </li>
+                }
+            </ul>
+
+            <div class="request-queue__footer">
+                <span>Page @Model.Requests.PageNumber / @Model.Requests.TotalPages (@Model.Requests.TotalCount)</span>
+                <div style="display:flex;gap:6px;">
+                    @if (Model.Requests.HasPreviousPage)
+                    {
+                        <a class="btn btn-outline btn-sm" asp-page="/HOD/Dashboard" asp-route-PageNumber="@(Model.Requests.PageNumber - 1)" asp-route-SearchTerm="@Model.SearchTerm" asp-route-CompanyID="@Model.CompanyID" asp-route-ModuleID="@Model.ModuleID" asp-route-Status="@Model.Status">Prev</a>
+                    }
+                    @if (Model.Requests.HasNextPage)
+                    {
+                        <a class="btn btn-outline btn-sm" asp-page="/HOD/Dashboard" asp-route-PageNumber="@(Model.Requests.PageNumber + 1)" asp-route-SearchTerm="@Model.SearchTerm" asp-route-CompanyID="@Model.CompanyID" asp-route-ModuleID="@Model.ModuleID" asp-route-Status="@Model.Status">Next</a>
+                    }
+                </div>
+            </div>
+        }
+    </aside>
+
+    <!-- Right Panel: Details, Power User Verification Comments & Final Decision -->
+    <section class="approval-detail-panel" aria-label="Selected Request Details">
+        @if (Model.SelectedDetails is null)
+        {
+            <div class="detail-empty">Select a forwarded request from the left panel to review and approve.</div>
+        }
+        else
+        {
+            var d = Model.SelectedDetails;
+            <div class="panel-header">
+                <h2 class="panel-header__title">Request #@d.RequestID &ndash; @d.RequestTypeName</h2>
+                <span class="@RequestStatuses.GetBadgeCssClass(d.RequestStatus)">@RequestStatuses.GetDisplayLabel(d.RequestStatus)</span>
+            </div>
+
+            <div class="detail-body">
+                <div class="detail-section">
+                    <h3 class="detail-section__title">Workflow Progress</h3>
+                    <partial name="_ApprovalTimeline" model="d.Timeline" />
+                </div>
+
+                @if (Model.PowerUserStage is not null)
+                {
+                    <div class="detail-section">
+                        <h3 class="detail-section__title">Power User Verification</h3>
+                        <div class="pu-comments-box">
+                            <div>
+                                <strong>@Model.PowerUserStage.AssignedName</strong> (PS No: @Model.PowerUserStage.AssignedPsNo)
+                                @if (Model.PowerUserStage.ActionDate.HasValue)
+                                {
+                                    <span style="color:#52647c;font-size:12px;"> &middot; Approved on @Model.PowerUserStage.ActionDate.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</span>
+                                }
+                            </div>
+                            <div style="margin-top:6px;white-space:pre-wrap;">@(string.IsNullOrWhiteSpace(Model.PowerUserStage.Comments) ? "No verification comments provided." : Model.PowerUserStage.Comments)</div>
+                        </div>
+                    </div>
+                }
+
+                <div class="detail-section">
+                    <h3 class="detail-section__title">Employee &amp; Request Information</h3>
+                    <div class="details-grid">
+                        <div><div class="detail-item__label">Employee</div><div class="detail-item__value">@d.EmployeeName (PS No: @d.EmployeePsNo)</div></div>
+                        <div><div class="detail-item__label">Department</div><div class="detail-item__value">@d.DepartmentName</div></div>
+                        <div><div class="detail-item__label">Company</div><div class="detail-item__value">@d.CompanyName</div></div>
+                        <div><div class="detail-item__label">SAP Module</div><div class="detail-item__value">@d.ModuleName</div></div>
+                        <div><div class="detail-item__label">Process</div><div class="detail-item__value">@d.ProcessName</div></div>
+                        <div><div class="detail-item__label">Submitted</div><div class="detail-item__value">@d.CreatedDate.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</div></div>
+                        <div><div class="detail-item__label">Plant</div><div class="detail-item__value">@(string.IsNullOrWhiteSpace(d.Plant) ? "—" : d.Plant)</div></div>
+                        <div><div class="detail-item__label">Purchasing Group</div><div class="detail-item__value">@(string.IsNullOrWhiteSpace(d.PurchasingGroup) ? "—" : d.PurchasingGroup)</div></div>
+                        <div><div class="detail-item__label">Profit Center</div><div class="detail-item__value">@(string.IsNullOrWhiteSpace(d.ProfitCenter) ? "—" : d.ProfitCenter)</div></div>
+                        <div><div class="detail-item__label">Cost Center</div><div class="detail-item__value">@(string.IsNullOrWhiteSpace(d.CostCenter) ? "—" : d.CostCenter)</div></div>
+                        <div><div class="detail-item__label">Currency</div><div class="detail-item__value">@(string.IsNullOrWhiteSpace(d.Currency) ? "All" : d.Currency)</div></div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3 class="detail-section__title">Employee Remarks</h3>
+                    <div class="detail-item__value" style="white-space:pre-wrap;">@(string.IsNullOrWhiteSpace(d.Remarks) ? "No remarks provided." : d.Remarks)</div>
+                </div>
+
+                <div class="detail-section">
+                    <h3 class="detail-section__title">Supporting Attachment</h3>
+                    @if (d.Attachments.Count == 0)
+                    {
+                        <div class="detail-item__value" style="color:var(--lt-muted);">No supporting attachment uploaded.</div>
+                    }
+                    else
+                    {
+                        @foreach (var att in d.Attachments)
+                        {
+                            <div class="attachment-selected is-visible" style="margin-bottom:6px;">
+                                <span class="attachment-selected__meta"><strong>@att.OriginalFileName</strong> (@(Math.Round(att.FileSizeBytes / 1024.0, 1)) KB)</span>
+                                <a asp-page="/SAPAuthorization/Details" asp-page-handler="DownloadAttachment" asp-route-id="@d.RequestID" asp-route-attachmentId="@att.AttachmentID" class="btn btn-outline btn-sm">Download</a>
+                            </div>
+                        }
+                    }
+                </div>
+
+                @if (d.CanApproveOrReject && d.ActiveApproverRole == ApproverRoles.HOD)
+                {
+                    <div class="action-box">
+                        <form method="post" id="dashboardActionForm">
+                            <input type="hidden" asp-for="ApprovalInput.RequestID" value="@d.RequestID" />
+                            <div class="action-box__header">
+                                <label asp-for="ApprovalInput.Comments" class="form-label" style="margin:0;">HOD Comments</label>
+                                <span id="approvalCommentsCounter" class="remarks-counter">0 / 500 characters</span>
+                            </div>
+                            <textarea asp-for="ApprovalInput.Comments"
+                                      id="approvalComments"
+                                      rows="3"
+                                      maxlength="500"
+                                      class="form-control"
+                                      placeholder="Enter final approval comments (required when rejecting)..."></textarea>
+                            <span id="approvalCommentsError" class="text-danger"></span>
+
+                            <div class="action-box__buttons">
+                                <button type="submit"
+                                        asp-page-handler="Reject"
+                                        class="btn btn-danger"
+                                        data-action-confirm="reject">
+                                    Reject Request
+                                </button>
+                                <button type="submit"
+                                        asp-page-handler="Approve"
+                                        class="btn btn-success"
+                                        data-action-confirm="approve"
+                                        data-confirm-message="Grant final HOD approval for this SAP authorization request?">
+                                    Final Approve
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/approval-dashboard.js" asp-append-version="true"></script>
+}

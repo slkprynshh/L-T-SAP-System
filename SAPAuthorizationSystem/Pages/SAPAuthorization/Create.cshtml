@@ -20,7 +20,6 @@
         </svg>
         <div>
             <h1 class="page-header__title">SAP Authorization Request</h1>
-            <p class="page-header__subtitle">Request for New / Modify / Remove SAP Authorization</p>
         </div>
     </div>
 </div>
@@ -90,20 +89,6 @@
                 </div>
 
                 <div>
-                    <label asp-for="Input.UnitID" class="form-label">
-                        Unit <span class="required-star">*</span>
-                    </label>
-                    <select asp-for="Input.UnitID"
-                            asp-items="Model.Units"
-                            class="form-select"
-                            id="unitSelect"
-                            disabled="@(Model.Input.CompanyID is null or <= 0)">
-                        <option value="">Select Unit</option>
-                    </select>
-                    <span asp-validation-for="Input.UnitID" class="text-danger"></span>
-                </div>
-
-                <div>
                     <label class="form-label" for="employeeDepartment">Department</label>
                     <input type="text"
                            id="employeeDepartment"
@@ -165,7 +150,7 @@
                         <circle cx="17" cy="9" r="2.5"></circle>
                         <path d="M16 14.5c2.6.2 4.8 1.9 5.5 4.5"></path>
                     </svg>
-                    <h2 id="sec4-heading" class="section-heading__title">4. Assigned Approvers <span class="section-heading__hint">(Auto)</span></h2>
+                    <h2 id="sec4-heading" class="section-heading__title">4. Assigned Approvers</h2>
                 </div>
             </div>
 
@@ -184,6 +169,19 @@
                         <div class="approver-card__psno" id="powerUserPsNo">
                             PS No: @(Model.AssignedPowerUser?.PsNo ?? "—")
                         </div>
+                        <div style="display:flex;gap:6px;margin-top:6px;align-items:center;">
+                            <select asp-for="Input.SelectedPowerUserPsNo"
+                                    id="powerUserSelect"
+                                    class="form-select"
+                                    style="height:28px;font-size:12px;padding:2px 24px 2px 8px;">
+                                <option value="">Select Power User...</option>
+                                @foreach (var person in Model.ApproverDirectory)
+                                {
+                                    <option value="@person.PsNo" data-name="@person.Name">@person.Name (@person.PsNo)</option>
+                                }
+                            </select>
+                            <button type="button" id="confirmPowerUserBtn" class="btn btn-primary btn-sm" style="height:28px;padding:0 10px;font-size:11.5px;">Confirm</button>
+                        </div>
                     </div>
                 </div>
 
@@ -200,6 +198,19 @@
                         </div>
                         <div class="approver-card__psno" id="hodPsNo">
                             PS No: @(Model.AssignedHOD?.PsNo ?? "—")
+                        </div>
+                        <div style="display:flex;gap:6px;margin-top:6px;align-items:center;">
+                            <select asp-for="Input.SelectedHODPsNo"
+                                    id="hodSelect"
+                                    class="form-select"
+                                    style="height:28px;font-size:12px;padding:2px 24px 2px 8px;">
+                                <option value="">Select HOD...</option>
+                                @foreach (var person in Model.ApproverDirectory)
+                                {
+                                    <option value="@person.PsNo" data-name="@person.Name">@person.Name (@person.PsNo)</option>
+                                }
+                            </select>
+                            <button type="button" id="confirmHodBtn" class="btn btn-primary btn-sm" style="height:28px;padding:0 10px;font-size:11.5px;">Confirm</button>
                         </div>
                     </div>
                 </div>
@@ -225,25 +236,37 @@
         <div class="authorization-fields">
             <div>
                 <label asp-for="Input.Plant" class="form-label">Plant</label>
-                <input asp-for="Input.Plant" type="text" class="form-control" maxlength="500" placeholder="Enter Plant" />
+                <textarea asp-for="Input.Plant"
+                          rows="3"
+                          class="form-control auth-textarea"
+                          maxlength="250"></textarea>
                 <span asp-validation-for="Input.Plant" class="text-danger"></span>
             </div>
 
             <div>
                 <label asp-for="Input.PurchasingGroup" class="form-label">Purchasing Group</label>
-                <input asp-for="Input.PurchasingGroup" type="text" class="form-control" maxlength="500" placeholder="Enter Purchasing Group" />
+                <textarea asp-for="Input.PurchasingGroup"
+                          rows="3"
+                          class="form-control auth-textarea"
+                          maxlength="250"></textarea>
                 <span asp-validation-for="Input.PurchasingGroup" class="text-danger"></span>
             </div>
 
             <div>
                 <label asp-for="Input.ProfitCenter" class="form-label">Profit Center</label>
-                <input asp-for="Input.ProfitCenter" type="text" class="form-control" maxlength="500" placeholder="Enter Profit Center" />
+                <textarea asp-for="Input.ProfitCenter"
+                          rows="3"
+                          class="form-control auth-textarea"
+                          maxlength="250"></textarea>
                 <span asp-validation-for="Input.ProfitCenter" class="text-danger"></span>
             </div>
 
             <div>
                 <label asp-for="Input.CostCenter" class="form-label">Cost Center</label>
-                <input asp-for="Input.CostCenter" type="text" class="form-control" maxlength="500" placeholder="Enter Cost Center" />
+                <textarea asp-for="Input.CostCenter"
+                          rows="3"
+                          class="form-control auth-textarea"
+                          maxlength="250"></textarea>
                 <span asp-validation-for="Input.CostCenter" class="text-danger"></span>
             </div>
 

@@ -2,83 +2,278 @@
 @model SAPAuthorizationSystem.Pages.MasterData.IndexModel
 @{
     ViewData["Title"] = "Master Data";
+    var entityType = Model.ActiveEntityType;
+    var entityLabel = entityType switch
+    {
+        "Module" => "SAP Module",
+        "Process" => "Process",
+        "PowerUser" => "Power User Assignment",
+        "HOD" => "HOD Assignment",
+        _ => "Company"
+    };
 }
 
 <div class="page-header">
     <div class="page-header__title-wrap">
         <div>
             <h1 class="page-header__title">Master Data Overview</h1>
-            <p class="page-header__subtitle">Active configuration for Companies, Units, SAP Modules, Processes, Power Users, and HOD Assignments</p>
         </div>
     </div>
+    @if (Model.IsAdminModeActive)
+    {
+        <button type="button" class="btn btn-primary btn-sm" id="addAdminRecordBtn">+ Add New</button>
+    }
 </div>
 
-<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
-    <a asp-page="/MasterData/Index" asp-route-Tab="companies" class="btn btn-sm @(Model.Tab == "companies" ? "btn-primary" : "btn-outline")">Companies &amp; Units</a>
-    <a asp-page="/MasterData/Index" asp-route-Tab="modules" class="btn btn-sm @(Model.Tab == "modules" ? "btn-primary" : "btn-outline")">SAP Modules &amp; Processes</a>
-    <a asp-page="/MasterData/Index" asp-route-Tab="powerusers" class="btn btn-sm @(Model.Tab == "powerusers" ? "btn-primary" : "btn-outline")">Power User Assignments</a>
-    <a asp-page="/MasterData/Index" asp-route-Tab="hods" class="btn btn-sm @(Model.Tab == "hods" ? "btn-primary" : "btn-outline")">HOD Assignments</a>
+<!-- Single set of tabs; Admin button toggles Admin Mode ON/OFF directly on the active tab -->
+<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
+    <a asp-page="/MasterData/Index" asp-route-Tab="companies" asp-route-AdminMode="@Model.AdminMode" class="btn btn-sm @(Model.Tab == "companies" ? "btn-primary" : "btn-outline")">Companies</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="modules" asp-route-AdminMode="@Model.AdminMode" class="btn btn-sm @(Model.Tab == "modules" ? "btn-primary" : "btn-outline")">SAP Modules</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="processes" asp-route-AdminMode="@Model.AdminMode" class="btn btn-sm @(Model.Tab == "processes" ? "btn-primary" : "btn-outline")">Processes</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="powerusers" asp-route-AdminMode="@Model.AdminMode" class="btn btn-sm @(Model.Tab == "powerusers" ? "btn-primary" : "btn-outline")">Power User Assignments</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="hods" asp-route-AdminMode="@Model.AdminMode" class="btn btn-sm @(Model.Tab == "hods" ? "btn-primary" : "btn-outline")">HOD Assignments</a>
+    @if (Model.IsAdmin)
+    {
+        <a asp-page="/MasterData/Index"
+           asp-route-Tab="@Model.Tab"
+           asp-route-AdminMode="@(!Model.AdminMode)"
+           title="Admin Controls (Toggle Edit Mode)"
+           class="btn btn-sm @(Model.IsAdminModeActive ? "btn-primary" : "btn-outline")"
+           style="display:inline-flex;align-items:center;gap:6px;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 2l8 4v6c0 5-3.5 9.5-8 10-4.5-.5-8-5-8-10V6l8-4z"></path>
+                <path d="M9 12l2 2 4-4"></path>
+            </svg>
+            <span>Admin</span>
+        </a>
+    }
 </div>
 
 <div class="data-table-wrap">
-    @if (Model.Tab == "modules")
-    {
-        <table class="data-table">
-            <thead><tr><th>Module Code</th><th>Module Name</th><th>Process Code</th><th>Process Name</th><th>Status</th></tr></thead>
-            <tbody>
-                @foreach (var r in Model.ModuleProcesses)
+    <table class="data-table">
+        <thead>
+            <tr>
+                @if (Model.Tab == "processes")
                 {
-                    <tr>
-                        <td>@r.ModuleCode</td><td>@r.ModuleName</td><td>@r.ProcessCode</td><td>@r.ProcessName</td>
-                        <td><span class="status-badge @(r.IsActive ? "status-approved" : "status-rejected")">@(r.IsActive ? "Active" : "Inactive")</span></td>
-                    </tr>
+                    <th>Process Code</th><th>Process Name</th><th>Module</th>
                 }
-            </tbody>
-        </table>
-    }
-    else if (Model.Tab == "powerusers")
-    {
-        <table class="data-table">
-            <thead><tr><th>Module</th><th>Process</th><th>Power User</th><th>PS No</th><th>Status</th></tr></thead>
-            <tbody>
-                @foreach (var r in Model.PowerUserRows)
+                else if (Model.Tab == "powerusers")
                 {
-                    <tr>
-                        <td>@r.ModuleCode</td><td>@r.ProcessName</td><td>@r.EmployeeName</td><td>@r.PsNo</td>
-                        <td><span class="status-badge @(r.IsActive ? "status-approved" : "status-rejected")">@(r.IsActive ? "Active" : "Inactive")</span></td>
-                    </tr>
+                    <th>Module / Process</th><th>Power User</th><th>PS No</th>
                 }
-            </tbody>
-        </table>
-    }
-    else if (Model.Tab == "hods")
-    {
-        <table class="data-table">
-            <thead><tr><th>Company</th><th>Unit</th><th>Department</th><th>HOD</th><th>PS No</th><th>Status</th></tr></thead>
-            <tbody>
-                @foreach (var r in Model.HODRows)
+                else if (Model.Tab == "hods")
                 {
-                    <tr>
-                        <td>@r.CompanyName</td><td>@r.UnitName</td><td>@r.DepartmentName</td><td>@r.EmployeeName</td><td>@r.PsNo</td>
-                        <td><span class="status-badge @(r.IsActive ? "status-approved" : "status-rejected")">@(r.IsActive ? "Active" : "Inactive")</span></td>
-                    </tr>
+                    <th>Company</th><th>HOD</th><th>Scope</th>
                 }
-            </tbody>
-        </table>
-    }
-    else
-    {
-        <table class="data-table">
-            <thead><tr><th>Company Code</th><th>Company Name</th><th>Unit Code</th><th>Unit Name</th><th>Status</th></tr></thead>
-            <tbody>
-                @foreach (var r in Model.CompanyUnits)
+                else if (Model.Tab == "modules")
                 {
-                    <tr>
-                        <td>@r.CompanyCode</td><td>@r.CompanyName</td><td>@r.UnitCode</td><td>@r.UnitName</td>
-                        <td><span class="status-badge @(r.IsActive ? "status-approved" : "status-rejected")">@(r.IsActive ? "Active" : "Inactive")</span></td>
-                    </tr>
+                    <th>Module Code</th><th>Module Name</th>
                 }
-            </tbody>
-        </table>
-    }
+                else
+                {
+                    <th>Company Code</th><th>Company Name</th>
+                }
+                <th>Status</th>
+                @if (Model.IsAdminModeActive)
+                {
+                    <th style="width:170px;text-align:right;">Actions</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Records)
+            {
+                <tr>
+                    <td><strong>@r.Col1</strong></td>
+                    <td>@r.Col2</td>
+                    @if (Model.Tab is "processes" or "powerusers" or "hods")
+                    {
+                        <td>@r.Col3</td>
+                    }
+                    <td><span class="status-badge @(r.IsActive ? "status-approved" : "status-rejected")">@(r.IsActive ? "Active" : "Inactive")</span></td>
+                    @if (Model.IsAdminModeActive)
+                    {
+                        <td style="text-align:right;">
+                            <div style="display:inline-flex;gap:6px;">
+                                <button type="button"
+                                        class="btn btn-outline btn-sm"
+                                        data-edit-record
+                                        data-id="@r.Id"
+                                        data-code="@r.Col1"
+                                        data-name="@r.Col2"
+                                        data-ref1="@r.Ref1Id"
+                                        data-ref2="@r.Ref2Id"
+                                        data-ref3="@r.Ref3Id"
+                                        data-psno="@r.PsNo"
+                                        data-active="@r.IsActive.ToString().ToLowerInvariant()">
+                                    Edit
+                                </button>
+                                @if (r.IsActive)
+                                {
+                                    <form method="post" asp-page-handler="DeleteRecord" style="display:inline;" onsubmit="return confirm('Deactivate this item? It will remain saved in the database and can be restored anytime.');">
+                                        <input type="hidden" name="returnTab" value="@Model.Tab" />
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-page-handler="RestoreRecord" style="display:inline;">
+                                        <input type="hidden" name="returnTab" value="@Model.Tab" />
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <button type="submit" class="btn btn-success btn-sm">Restore</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>
+
+@if (Model.IsAdminModeActive)
+{
+    <div class="modal-backdrop" id="adminRecordModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+        <div class="modal-dialog">
+            <h3 id="adminModalTitle">Add @entityLabel</h3>
+            <form method="post" asp-page-handler="SaveRecord">
+                <input type="hidden" asp-for="Input.ReturnTab" value="@Model.Tab" />
+                <input type="hidden" asp-for="Input.Id" id="adminRecordId" value="0" />
+
+                @if (entityType is "Company" or "Module" or "Process")
+                {
+                    <div style="margin-bottom:12px;">
+                        <label class="form-label" for="adminRecordCode">Code <span class="required-star">*</span></label>
+                        <input asp-for="Input.Code" id="adminRecordCode" class="form-control" maxlength="50" required />
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label class="form-label" for="adminRecordName">Name <span class="required-star">*</span></label>
+                        <input asp-for="Input.Name" id="adminRecordName" class="form-control" maxlength="200" required />
+                    </div>
+                }
+
+                @if (entityType == "Process")
+                {
+                    <div style="margin-bottom:12px;">
+                        <label class="form-label" for="adminModuleId">SAP Module <span class="required-star">*</span></label>
+                        <select asp-for="Input.ModuleID" asp-items="Model.ModuleOptions" id="adminModuleId" class="form-select" required>
+                            <option value="">Select SAP Module</option>
+                        </select>
+                    </div>
+                }
+
+                @if (entityType == "PowerUser")
+                {
+                    <div style="margin-bottom:12px;">
+                        <label class="form-label" for="adminProcessId">Process <span class="required-star">*</span></label>
+                        <select asp-for="Input.ProcessID" asp-items="Model.ProcessOptions" id="adminProcessId" class="form-select" required>
+                            <option value="">Select Process</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label class="form-label" for="adminPsNo">Employee <span class="required-star">*</span></label>
+                        <select asp-for="Input.PsNo" asp-items="Model.EmployeeOptions" id="adminPsNo" class="form-select" required>
+                            <option value="">Select Employee</option>
+                        </select>
+                    </div>
+                }
+
+                @if (entityType == "HOD")
+                {
+                    <div style="margin-bottom:12px;">
+                        <label class="form-label" for="adminCompanyId">Company <span class="required-star">*</span></label>
+                        <select asp-for="Input.CompanyID" asp-items="Model.CompanyOptions" id="adminCompanyId" class="form-select" required>
+                            <option value="">Select Company</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label class="form-label" for="adminDepartmentId">Scope <span class="required-star">*</span></label>
+                        <select asp-for="Input.DepartmentID" asp-items="Model.DepartmentOptions" id="adminDepartmentId" class="form-select" required>
+                            <option value="">Select Scope</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <label class="form-label" for="adminPsNo">Employee <span class="required-star">*</span></label>
+                        <select asp-for="Input.PsNo" asp-items="Model.EmployeeOptions" id="adminPsNo" class="form-select" required>
+                            <option value="">Select Employee</option>
+                        </select>
+                    </div>
+                }
+
+                <div style="margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+                    <input asp-for="Input.IsActive" id="adminRecordActive" type="checkbox" checked />
+                    <label for="adminRecordActive" style="font-size:13px;font-weight:500;">Active</label>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" id="closeAdminModalBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const modal = document.getElementById("adminRecordModal");
+            if (!modal) return;
+
+            const entityType = "@entityType";
+            const label = "@entityLabel";
+            const title = document.getElementById("adminModalTitle");
+            const idInput = document.getElementById("adminRecordId");
+            const codeInput = document.getElementById("adminRecordCode");
+            const nameInput = document.getElementById("adminRecordName");
+            const moduleSelect = document.getElementById("adminModuleId");
+            const processSelect = document.getElementById("adminProcessId");
+            const companySelect = document.getElementById("adminCompanyId");
+            const deptSelect = document.getElementById("adminDepartmentId");
+            const psNoSelect = document.getElementById("adminPsNo");
+            const activeInput = document.getElementById("adminRecordActive");
+            const addBtn = document.getElementById("addAdminRecordBtn");
+            const closeBtn = document.getElementById("closeAdminModalBtn");
+
+            function openModal() { modal.classList.add("is-open"); }
+            function closeModal() { modal.classList.remove("is-open"); }
+
+            if (addBtn) {
+                addBtn.addEventListener("click", function () {
+                    title.textContent = "Add " + label;
+                    idInput.value = "0";
+                    if (codeInput) codeInput.value = "";
+                    if (nameInput) nameInput.value = "";
+                    if (moduleSelect) moduleSelect.value = "";
+                    if (processSelect) processSelect.value = "";
+                    if (companySelect) companySelect.value = "";
+                    if (deptSelect) deptSelect.value = "";
+                    if (psNoSelect) psNoSelect.value = "";
+                    activeInput.checked = true;
+                    openModal();
+                });
+            }
+
+            document.querySelectorAll("[data-edit-record]").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    title.textContent = "Edit " + label;
+                    idInput.value = btn.getAttribute("data-id") || "0";
+                    if (codeInput) codeInput.value = btn.getAttribute("data-code") || "";
+                    if (nameInput) nameInput.value = btn.getAttribute("data-name") || "";
+                    if (moduleSelect && entityType === "Process") moduleSelect.value = btn.getAttribute("data-ref1") || "";
+                    if (companySelect && entityType === "HOD") companySelect.value = btn.getAttribute("data-ref1") || "";
+                    if (processSelect && entityType === "PowerUser") processSelect.value = btn.getAttribute("data-ref2") || "";
+                    if (deptSelect && entityType === "HOD") deptSelect.value = btn.getAttribute("data-ref3") || "";
+                    if (psNoSelect) psNoSelect.value = btn.getAttribute("data-psno") || "";
+                    activeInput.checked = btn.getAttribute("data-active") === "true";
+                    openModal();
+                });
+            });
+
+            if (closeBtn) closeBtn.addEventListener("click", closeModal);
+            document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+        })();
+    </script>
+}

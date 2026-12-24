@@ -29,18 +29,6 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Company WHERE CompanyCode = N'LTINF')
     INSERT INTO dbo.Company (CompanyCode, CompanyName, IsActive) VALUES (N'LTINF', N'L&T Power Infrastructure', 1);
 GO
 
--- Units
-DECLARE @Comp1 INT = (SELECT CompanyID FROM dbo.Company WHERE CompanyCode = N'LTECL');
-DECLARE @Comp2 INT = (SELECT CompanyID FROM dbo.Company WHERE CompanyCode = N'LTINF');
-
-IF NOT EXISTS (SELECT 1 FROM dbo.Unit WHERE CompanyID = @Comp1 AND UnitCode = N'HAZ')
-    INSERT INTO dbo.Unit (CompanyID, UnitCode, UnitName, IsActive) VALUES (@Comp1, N'HAZ', N'Hazira Manufacturing Complex', 1);
-IF NOT EXISTS (SELECT 1 FROM dbo.Unit WHERE CompanyID = @Comp1 AND UnitCode = N'VAD')
-    INSERT INTO dbo.Unit (CompanyID, UnitCode, UnitName, IsActive) VALUES (@Comp1, N'VAD', N'Vadodara Engineering Center', 1);
-IF NOT EXISTS (SELECT 1 FROM dbo.Unit WHERE CompanyID = @Comp2 AND UnitCode = N'POW')
-    INSERT INTO dbo.Unit (CompanyID, UnitCode, UnitName, IsActive) VALUES (@Comp2, N'POW', N'Powai Corporate Campus', 1);
-GO
-
 -- SAP Modules
 IF NOT EXISTS (SELECT 1 FROM dbo.SAPModule WHERE ModuleCode = N'MM')
     INSERT INTO dbo.SAPModule (ModuleCode, ModuleName, IsActive) VALUES (N'MM', N'Materials Management', 1);
@@ -102,18 +90,13 @@ IF NOT EXISTS (SELECT 1 FROM dbo.PowerUser WHERE ProcessID = @ProcWO AND IsActiv
     INSERT INTO dbo.PowerUser (ProcessID, PsNo, IsActive) VALUES (@ProcWO, N'20010001', 1);
 GO
 
--- HOD Assignments (1 active per Company + Unit + Department)
+-- HOD Assignments (1 active per Company + Department)
 DECLARE @DeptIT2 INT = (SELECT DepartmentID FROM dbo.Department WHERE DepartmentCode = N'IT');
 DECLARE @C1 INT = (SELECT CompanyID FROM dbo.Company WHERE CompanyCode = N'LTECL');
 DECLARE @C2 INT = (SELECT CompanyID FROM dbo.Company WHERE CompanyCode = N'LTINF');
-DECLARE @U1 INT = (SELECT UnitID FROM dbo.Unit WHERE CompanyID = @C1 AND UnitCode = N'HAZ');
-DECLARE @U2 INT = (SELECT UnitID FROM dbo.Unit WHERE CompanyID = @C1 AND UnitCode = N'VAD');
-DECLARE @U3 INT = (SELECT UnitID FROM dbo.Unit WHERE CompanyID = @C2 AND UnitCode = N'POW');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.HODAssignment WHERE CompanyID = @C1 AND UnitID = @U1 AND DepartmentID = @DeptIT2 AND IsActive = 1)
-    INSERT INTO dbo.HODAssignment (CompanyID, UnitID, DepartmentID, PsNo, IsActive) VALUES (@C1, @U1, @DeptIT2, N'20020001', 1);
-IF NOT EXISTS (SELECT 1 FROM dbo.HODAssignment WHERE CompanyID = @C1 AND UnitID = @U2 AND DepartmentID = @DeptIT2 AND IsActive = 1)
-    INSERT INTO dbo.HODAssignment (CompanyID, UnitID, DepartmentID, PsNo, IsActive) VALUES (@C1, @U2, @DeptIT2, N'20020001', 1);
-IF NOT EXISTS (SELECT 1 FROM dbo.HODAssignment WHERE CompanyID = @C2 AND UnitID = @U3 AND DepartmentID = @DeptIT2 AND IsActive = 1)
-    INSERT INTO dbo.HODAssignment (CompanyID, UnitID, DepartmentID, PsNo, IsActive) VALUES (@C2, @U3, @DeptIT2, N'20020001', 1);
+IF NOT EXISTS (SELECT 1 FROM dbo.HODAssignment WHERE CompanyID = @C1 AND DepartmentID = @DeptIT2 AND IsActive = 1)
+    INSERT INTO dbo.HODAssignment (CompanyID, DepartmentID, PsNo, IsActive) VALUES (@C1, @DeptIT2, N'20020001', 1);
+IF NOT EXISTS (SELECT 1 FROM dbo.HODAssignment WHERE CompanyID = @C2 AND DepartmentID = @DeptIT2 AND IsActive = 1)
+    INSERT INTO dbo.HODAssignment (CompanyID, DepartmentID, PsNo, IsActive) VALUES (@C2, @DeptIT2, N'20020001', 1);
 GO

@@ -96,7 +96,6 @@ public class ApprovalService : IApprovalService
                 EmployeePsNo = r.EmployeePsNo,
                 EmployeeName = r.Employee!.Name,
                 CompanyName = r.Company!.CompanyName,
-                UnitName = r.Unit!.UnitName,
                 ModuleName = $"{r.Module!.ModuleCode} - {r.Module.ModuleName}",
                 ProcessName = r.Process!.ProcessName,
                 PowerUserPsNo = r.PowerUserPsNo,

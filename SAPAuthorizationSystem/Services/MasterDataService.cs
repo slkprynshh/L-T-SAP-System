@@ -47,26 +47,6 @@ public class MasterDataService : IMasterDataService
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<DropdownItemViewModel>> GetUnitsByCompanyAsync(int companyId, CancellationToken cancellationToken = default)
-    {
-        if (companyId <= 0)
-        {
-            return Array.Empty<DropdownItemViewModel>();
-        }
-
-        return await _context.Units
-            .AsNoTracking()
-            .Where(x => x.CompanyID == companyId && x.IsActive && x.Company!.IsActive)
-            .OrderBy(x => x.UnitName)
-            .Select(x => new DropdownItemViewModel
-            {
-                Id = x.UnitID,
-                Code = x.UnitCode,
-                Name = x.UnitName
-            })
-            .ToListAsync(cancellationToken);
-    }
-
     public async Task<IReadOnlyList<DropdownItemViewModel>> GetActiveModulesAsync(CancellationToken cancellationToken = default)
     {
         return await _context.SAPModules
@@ -158,22 +138,12 @@ public class MasterDataService : IMasterDataService
 
     public async Task<ApproverResult> GetHODByOrganizationAsync(
         int companyId,
-        int unitId,
         int departmentId,
         CancellationToken cancellationToken = default)
     {
-        if (companyId <= 0 || unitId <= 0 || departmentId <= 0)
+        if (companyId <= 0 || departmentId <= 0)
         {
-            return new ApproverResult(false, null, "Please select a valid company and unit.");
-        }
-
-        var unitBelongsToCompany = await _context.Units
-            .AsNoTracking()
-            .AnyAsync(u => u.UnitID == unitId && u.CompanyID == companyId && u.IsActive, cancellationToken);
-
-        if (!unitBelongsToCompany)
-        {
-            return new ApproverResult(false, null, "The selected unit does not belong to the selected company.");
+            return new ApproverResult(false, null, "Please select a valid company.");
         }
 
         var matches = await (
@@ -181,7 +151,6 @@ public class MasterDataService : IMasterDataService
             join employee in _context.Employees.AsNoTracking()
                 on assignment.PsNo equals employee.PsNo
             where assignment.CompanyID == companyId
-                  && assignment.UnitID == unitId
                   && assignment.DepartmentID == departmentId
                   && assignment.IsActive
                   && employee.IsActive
@@ -195,16 +164,16 @@ public class MasterDataService : IMasterDataService
         if (matches.Count == 0)
         {
             _logger.LogWarning(
-                "No active HOD configured for CompanyID {CompanyId}, UnitID {UnitId}, DepartmentID {DepartmentId}",
-                companyId, unitId, departmentId);
+                "No active HOD configured for CompanyID {CompanyId}, DepartmentID {DepartmentId}",
+                companyId, departmentId);
             return new ApproverResult(false, null, "No active HOD is configured for the selected organization.");
         }
 
         if (matches.Count > 1)
         {
             _logger.LogError(
-                "Conflicting active HOD assignments detected for CompanyID {CompanyId}, UnitID {UnitId}, DepartmentID {DepartmentId}",
-                companyId, unitId, departmentId);
+                "Conflicting active HOD assignments detected for CompanyID {CompanyId}, DepartmentID {DepartmentId}",
+                companyId, departmentId);
             return new ApproverResult(false, null, "Configuration error: Multiple active HODs are configured for the selected organization.");
         }
 

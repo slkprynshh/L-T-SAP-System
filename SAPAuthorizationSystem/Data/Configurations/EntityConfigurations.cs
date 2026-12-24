@@ -64,26 +64,6 @@ public class DepartmentConfiguration : IEntityTypeConfiguration<Department>
     }
 }
 
-public class UnitConfiguration : IEntityTypeConfiguration<Unit>
-{
-    public void Configure(EntityTypeBuilder<Unit> builder)
-    {
-        builder.ToTable("Unit", "dbo");
-        builder.HasKey(x => x.UnitID);
-        builder.Property(x => x.UnitID).UseIdentityColumn();
-        builder.Property(x => x.UnitCode).HasMaxLength(50).IsRequired();
-        builder.Property(x => x.UnitName).HasMaxLength(200).IsRequired();
-        builder.Property(x => x.IsActive).HasDefaultValue(true);
-        builder.Property(x => x.CreatedDate).HasPrecision(3).HasDefaultValueSql("SYSUTCDATETIME()");
-        builder.HasIndex(x => new { x.CompanyID, x.UnitCode }).IsUnique().HasDatabaseName("UQ_Unit_Company_UnitCode");
-        builder.HasIndex(x => new { x.CompanyID, x.UnitID }).IsUnique().HasDatabaseName("UQ_Unit_Company_UnitID");
-        builder.HasOne(x => x.Company)
-            .WithMany(c => c.Units)
-            .HasForeignKey(x => x.CompanyID)
-            .OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
 public class ProcessConfiguration : IEntityTypeConfiguration<Process>
 {
     public void Configure(EntityTypeBuilder<Process> builder)
@@ -164,18 +144,13 @@ public class HODAssignmentConfiguration : IEntityTypeConfiguration<HODAssignment
         builder.Property(x => x.PsNo).HasMaxLength(50).IsRequired();
         builder.Property(x => x.IsActive).HasDefaultValue(true);
         builder.Property(x => x.CreatedDate).HasPrecision(3).HasDefaultValueSql("SYSUTCDATETIME()");
-        builder.HasIndex(x => new { x.CompanyID, x.UnitID, x.DepartmentID })
+        builder.HasIndex(x => new { x.CompanyID, x.DepartmentID })
             .IsUnique()
             .HasFilter("[IsActive] = 1")
             .HasDatabaseName("UX_HODAssignment_ActiveOrg");
         builder.HasOne(x => x.Company)
             .WithMany(c => c.HODAssignments)
             .HasForeignKey(x => x.CompanyID)
-            .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(x => x.Unit)
-            .WithMany(u => u.HODAssignments)
-            .HasForeignKey(x => new { x.CompanyID, x.UnitID })
-            .HasPrincipalKey(u => new { u.CompanyID, u.UnitID })
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.Department)
             .WithMany(d => d.HODAssignments)
@@ -242,11 +217,6 @@ public class SAPAuthorizationRequestConfiguration : IEntityTypeConfiguration<SAP
         builder.HasOne(x => x.Company)
             .WithMany(c => c.Requests)
             .HasForeignKey(x => x.CompanyID)
-            .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(x => x.Unit)
-            .WithMany(u => u.Requests)
-            .HasForeignKey(x => new { x.CompanyID, x.UnitID })
-            .HasPrincipalKey(u => new { u.CompanyID, u.UnitID })
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.Module)
             .WithMany(m => m.Requests)

@@ -21,7 +21,6 @@ public class RequestStatusViewModel
     public string EmployeePsNo { get; set; } = string.Empty;
     public string EmployeeName { get; set; } = string.Empty;
     public string CompanyName { get; set; } = string.Empty;
-    public string UnitName { get; set; } = string.Empty;
     public string ModuleName { get; set; } = string.Empty;
     public string ProcessName { get; set; } = string.Empty;
     public string PowerUserPsNo { get; set; } = string.Empty;
@@ -46,7 +45,6 @@ public class RequestDetailsViewModel
     public string EmployeeEmail { get; set; } = string.Empty;
     public string DepartmentName { get; set; } = string.Empty;
     public string CompanyName { get; set; } = string.Empty;
-    public string UnitName { get; set; } = string.Empty;
     public string ModuleName { get; set; } = string.Empty;
     public string ProcessName { get; set; } = string.Empty;
     public string PowerUserPsNo { get; set; } = string.Empty;

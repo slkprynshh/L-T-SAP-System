@@ -7,7 +7,6 @@ public class SAPAuthorizationRequest
     public string EmployeePsNo { get; set; } = string.Empty;
     public int DepartmentID { get; set; }
     public int CompanyID { get; set; }
-    public int UnitID { get; set; }
     public int ModuleID { get; set; }
     public int ProcessID { get; set; }
     public string PowerUserPsNo { get; set; } = string.Empty;
@@ -31,7 +30,6 @@ public class SAPAuthorizationRequest
     public Employee? Employee { get; set; }
     public Department? Department { get; set; }
     public Company? Company { get; set; }
-    public Unit? Unit { get; set; }
     public SAPModule? Module { get; set; }
     public Process? Process { get; set; }
     public Employee? PowerUser { get; set; }
