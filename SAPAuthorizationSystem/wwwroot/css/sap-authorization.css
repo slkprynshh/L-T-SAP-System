@@ -1,0 +1,366 @@
+/* ============================================================================
+   Shakti - SAP Authorization Request Form (7-Section Reference Layout)
+   Matches reference image proportions across 1648x928 desktop down to mobile
+   ============================================================================ */
+
+.sap-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.form-section-card {
+    background: #ffffff;
+    border: 1px solid var(--lt-border);
+    border-radius: var(--lt-radius-md);
+    padding: 13px 16px 15px;
+    box-shadow: var(--lt-shadow-sm);
+    min-width: 0;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.section-heading__left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.section-heading__icon {
+    width: 19px;
+    height: 19px;
+    color: var(--lt-primary);
+    flex-shrink: 0;
+}
+
+.section-heading__title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--lt-heading);
+    line-height: 1.25;
+}
+
+.section-heading__hint {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--lt-muted);
+}
+
+/* 4-Row Reference Grid */
+.request-organization-row {
+    display: grid;
+    grid-template-columns: 36fr 64fr;
+    gap: 16px;
+}
+
+.org-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 16px;
+}
+
+.sap-approver-row {
+    display: grid;
+    grid-template-columns: 51fr 49fr;
+    gap: 16px;
+}
+
+.sap-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+}
+
+.approver-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.approver-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 14px;
+    border-radius: var(--lt-radius-sm);
+    border: 1px solid var(--lt-border);
+    min-height: 58px;
+    min-width: 0;
+}
+
+.approver-card--poweruser {
+    background-color: var(--lt-poweruser);
+    border-color: var(--lt-poweruser-border);
+}
+
+.approver-card--hod {
+    background-color: var(--lt-hod);
+    border-color: var(--lt-hod-border);
+}
+
+.approver-card__icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+.approver-card--poweruser .approver-card__icon {
+    color: var(--lt-secondary);
+}
+
+.approver-card--hod .approver-card__icon {
+    color: var(--lt-success);
+}
+
+.approver-card__body {
+    min-width: 0;
+    flex: 1;
+}
+
+.approver-card__role {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--lt-heading);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.approver-card__psno {
+    font-size: 12px;
+    color: var(--lt-text);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.approver-card__status {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--lt-muted);
+}
+
+.approver-card.is-error {
+    border-color: var(--lt-danger);
+    box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.25);
+}
+
+.approver-card.is-loading {
+    opacity: 0.72;
+}
+
+.authorization-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 24px;
+}
+
+.remarks-attachment-row {
+    display: grid;
+    grid-template-columns: 58fr 42fr;
+    gap: 16px;
+}
+
+/* Remarks Counter */
+.remarks-counter {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--lt-muted);
+    white-space: nowrap;
+}
+
+.remarks-counter.is-limit {
+    color: var(--lt-danger);
+    font-weight: 600;
+}
+
+/* Attachment Dropzone */
+.attachment-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    min-height: 82px;
+    padding: 12px 16px;
+    border: 1.5px dashed #9fb9d9;
+    border-radius: var(--lt-radius-md);
+    background-color: #f8fbff;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    cursor: pointer;
+}
+
+.attachment-dropzone.is-dragover {
+    border-color: var(--lt-primary);
+    background-color: var(--lt-poweruser);
+}
+
+.attachment-dropzone__prompt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--lt-text);
+}
+
+.attachment-dropzone__icon {
+    width: 24px;
+    height: 24px;
+    color: var(--lt-primary);
+    flex-shrink: 0;
+}
+
+.attachment-choose-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 14px;
+    border: 1.5px solid var(--lt-primary);
+    border-radius: 5px;
+    background: #ffffff;
+    color: var(--lt-primary);
+    font-weight: 600;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.attachment-choose-btn:hover {
+    background: #eef5fc;
+}
+
+.attachment-dropzone__hint {
+    font-size: 11px;
+    color: var(--lt-muted);
+}
+
+.attachment-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+.attachment-selected {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: var(--lt-radius-sm);
+    background: #ffffff;
+    border: 1px solid var(--lt-border-strong);
+    font-size: 12.5px;
+}
+
+.attachment-selected.is-visible {
+    display: flex;
+}
+
+.attachment-selected__meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--lt-text);
+}
+
+.attachment-remove-btn {
+    border: none;
+    background: var(--lt-danger-bg);
+    color: var(--lt-danger);
+    border-radius: 4px;
+    padding: 3px 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.attachment-remove-btn:hover {
+    background: #fee2e2;
+}
+
+/* Action Row */
+.form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 2px;
+}
+
+.form-actions .btn {
+    min-width: 132px;
+}
+
+/* Details Grid */
+.details-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 20px;
+}
+
+.detail-item__label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--lt-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.25px;
+    margin-bottom: 3px;
+}
+
+.detail-item__value {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--lt-text);
+    word-break: break-word;
+}
+
+/* Responsive */
+@media (max-width: 1023px) {
+    .request-organization-row,
+    .sap-approver-row,
+    .remarks-attachment-row {
+        grid-template-columns: 1fr;
+    }
+
+    .authorization-fields,
+    .details-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .org-fields-grid,
+    .sap-fields-grid,
+    .approver-cards-grid,
+    .authorization-fields,
+    .details-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .form-actions .btn {
+        width: 100%;
+    }
+}

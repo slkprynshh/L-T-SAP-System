@@ -1,0 +1,350 @@
+@page
+@model SAPAuthorizationSystem.Pages.SAPAuthorization.CreateModel
+@{
+    ViewData["Title"] = "SAP Authorization Request";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/sap-authorization.css" asp-append-version="true" />
+}
+
+<div class="page-header">
+    <div class="page-header__title-wrap">
+        <svg class="page-header__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="12" x2="14" y2="12"></line>
+            <line x1="8" y1="16" x2="12" y2="16"></line>
+            <circle cx="17.5" cy="17.5" r="3.2" fill="#edf4fc" stroke="currentColor" stroke-width="1.5"></circle>
+            <path d="M17.5 16v1.5l1 .7"></path>
+        </svg>
+        <div>
+            <h1 class="page-header__title">SAP Authorization Request</h1>
+            <p class="page-header__subtitle">Request for New / Modify / Remove SAP Authorization</p>
+        </div>
+    </div>
+</div>
+
+@if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+{
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+}
+
+@if (ViewData["AttachmentReselectNotice"] is string reselectNotice)
+{
+    <div class="alert alert-warning" role="alert">@reselectNotice</div>
+}
+
+<form method="post" enctype="multipart/form-data" class="sap-form" id="sapAuthorizationForm" novalidate>
+    <input type="hidden" asp-for="Input.IdempotencyKey" />
+
+    <!-- Row 1: 1. Request Details (36fr) | 2. Organization Details (64fr) -->
+    <div class="request-organization-row">
+        <section class="form-section-card" aria-labelledby="sec1-heading">
+            <div class="section-heading">
+                <div class="section-heading__left">
+                    <svg class="section-heading__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+                        <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+                        <line x1="9" y1="12" x2="15" y2="12"></line>
+                        <line x1="9" y1="16" x2="13" y2="16"></line>
+                    </svg>
+                    <h2 id="sec1-heading" class="section-heading__title">1. Request Details</h2>
+                </div>
+            </div>
+
+            <div>
+                <label asp-for="Input.RequestTypeID" class="form-label">
+                    Request Type <span class="required-star">*</span>
+                </label>
+                <select asp-for="Input.RequestTypeID" asp-items="Model.RequestTypes" class="form-select" id="requestTypeSelect">
+                    <option value="">Select Request Type</option>
+                </select>
+                <span asp-validation-for="Input.RequestTypeID" class="text-danger"></span>
+            </div>
+        </section>
+
+        <section class="form-section-card" aria-labelledby="sec2-heading">
+            <div class="section-heading">
+                <div class="section-heading__left">
+                    <svg class="section-heading__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <rect x="4" y="4" width="10" height="16" rx="1"></rect>
+                        <path d="M14 10h6v10h-6"></path>
+                        <line x1="8" y1="8" x2="10" y2="8"></line>
+                        <line x1="8" y1="12" x2="10" y2="12"></line>
+                        <line x1="8" y1="16" x2="10" y2="16"></line>
+                    </svg>
+                    <h2 id="sec2-heading" class="section-heading__title">2. Organization Details</h2>
+                </div>
+            </div>
+
+            <div class="org-fields-grid">
+                <div>
+                    <label asp-for="Input.CompanyID" class="form-label">
+                        Company <span class="required-star">*</span>
+                    </label>
+                    <select asp-for="Input.CompanyID" asp-items="Model.Companies" class="form-select" id="companySelect">
+                        <option value="">Select Company</option>
+                    </select>
+                    <span asp-validation-for="Input.CompanyID" class="text-danger"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Input.UnitID" class="form-label">
+                        Unit <span class="required-star">*</span>
+                    </label>
+                    <select asp-for="Input.UnitID"
+                            asp-items="Model.Units"
+                            class="form-select"
+                            id="unitSelect"
+                            disabled="@(Model.Input.CompanyID is null or <= 0)">
+                        <option value="">Select Unit</option>
+                    </select>
+                    <span asp-validation-for="Input.UnitID" class="text-danger"></span>
+                </div>
+
+                <div>
+                    <label class="form-label" for="employeeDepartment">Department</label>
+                    <input type="text"
+                           id="employeeDepartment"
+                           class="form-control readonly-field"
+                           value="@(Model.CurrentEmployee?.DepartmentName ?? string.Empty)"
+                           readonly />
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Row 2: 3. SAP Details (51fr) | 4. Assigned Approvers (Auto) (49fr) -->
+    <div class="sap-approver-row">
+        <section class="form-section-card" aria-labelledby="sec3-heading">
+            <div class="section-heading">
+                <div class="section-heading__left">
+                    <svg class="section-heading__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <polygon points="12 3 2 8 12 13 22 8 12 3"></polygon>
+                        <polyline points="2 12.5 12 17.5 22 12.5"></polyline>
+                        <polyline points="2 16.5 12 21.5 22 16.5"></polyline>
+                    </svg>
+                    <h2 id="sec3-heading" class="section-heading__title">3. SAP Details</h2>
+                </div>
+            </div>
+
+            <div class="sap-fields-grid">
+                <div>
+                    <label asp-for="Input.ModuleID" class="form-label">
+                        SAP Module <span class="required-star">*</span>
+                    </label>
+                    <select asp-for="Input.ModuleID" asp-items="Model.SAPModules" class="form-select" id="moduleSelect">
+                        <option value="">Select Module</option>
+                    </select>
+                    <span asp-validation-for="Input.ModuleID" class="text-danger"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Input.ProcessID" class="form-label">
+                        Process <span class="required-star">*</span>
+                    </label>
+                    <select asp-for="Input.ProcessID"
+                            asp-items="Model.Processes"
+                            class="form-select"
+                            id="processSelect"
+                            disabled="@(Model.Input.ModuleID is null or <= 0)">
+                        <option value="">Select Process</option>
+                    </select>
+                    <span asp-validation-for="Input.ProcessID" class="text-danger"></span>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-section-card" aria-labelledby="sec4-heading">
+            <div class="section-heading">
+                <div class="section-heading__left">
+                    <svg class="section-heading__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="9" cy="8" r="3.5"></circle>
+                        <path d="M2.5 19c0-3 2.9-5.5 6.5-5.5s6.5 2.5 6.5 5.5"></path>
+                        <circle cx="17" cy="9" r="2.5"></circle>
+                        <path d="M16 14.5c2.6.2 4.8 1.9 5.5 4.5"></path>
+                    </svg>
+                    <h2 id="sec4-heading" class="section-heading__title">4. Assigned Approvers <span class="section-heading__hint">(Auto)</span></h2>
+                </div>
+            </div>
+
+            <div class="approver-cards-grid">
+                <div class="approver-card approver-card--poweruser @(!string.IsNullOrEmpty(Model.PowerUserError) ? "is-error" : "")"
+                     id="powerUserCard"
+                     aria-live="polite">
+                    <svg class="approver-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4"></circle>
+                        <path d="M4 20c0-3.8 3.6-6.8 8-6.8s8 3 8 6.8"></path>
+                    </svg>
+                    <div class="approver-card__body">
+                        <div class="approver-card__role" id="powerUserName">
+                            @(Model.AssignedPowerUser?.Name ?? "Power User")
+                        </div>
+                        <div class="approver-card__psno" id="powerUserPsNo">
+                            PS No: @(Model.AssignedPowerUser?.PsNo ?? "—")
+                        </div>
+                    </div>
+                </div>
+
+                <div class="approver-card approver-card--hod @(!string.IsNullOrEmpty(Model.HODError) ? "is-error" : "")"
+                     id="hodCard"
+                     aria-live="polite">
+                    <svg class="approver-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4"></circle>
+                        <path d="M4 20c0-3.8 3.6-6.8 8-6.8s8 3 8 6.8"></path>
+                    </svg>
+                    <div class="approver-card__body">
+                        <div class="approver-card__role" id="hodName">
+                            @(Model.AssignedHOD?.Name ?? "HOD")
+                        </div>
+                        <div class="approver-card__psno" id="hodPsNo">
+                            PS No: @(Model.AssignedHOD?.PsNo ?? "—")
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <span class="text-danger" id="powerUserError">@Model.PowerUserError</span>
+            <span class="text-danger" id="hodError">@Model.HODError</span>
+        </section>
+    </div>
+
+    <!-- Row 3: 5. Authorization Information (Full width, 3 columns) -->
+    <section class="form-section-card" aria-labelledby="sec5-heading">
+        <div class="section-heading">
+            <div class="section-heading__left">
+                <svg class="section-heading__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <h2 id="sec5-heading" class="section-heading__title">5. Authorization Information</h2>
+            </div>
+        </div>
+
+        <div class="authorization-fields">
+            <div>
+                <label asp-for="Input.Plant" class="form-label">Plant</label>
+                <input asp-for="Input.Plant" type="text" class="form-control" maxlength="500" placeholder="Enter Plant" />
+                <span asp-validation-for="Input.Plant" class="text-danger"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.PurchasingGroup" class="form-label">Purchasing Group</label>
+                <input asp-for="Input.PurchasingGroup" type="text" class="form-control" maxlength="500" placeholder="Enter Purchasing Group" />
+                <span asp-validation-for="Input.PurchasingGroup" class="text-danger"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.ProfitCenter" class="form-label">Profit Center</label>
+                <input asp-for="Input.ProfitCenter" type="text" class="form-control" maxlength="500" placeholder="Enter Profit Center" />
+                <span asp-validation-for="Input.ProfitCenter" class="text-danger"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.CostCenter" class="form-label">Cost Center</label>
+                <input asp-for="Input.CostCenter" type="text" class="form-control" maxlength="500" placeholder="Enter Cost Center" />
+                <span asp-validation-for="Input.CostCenter" class="text-danger"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.Currency" class="form-label">Currency</label>
+                <select asp-for="Input.Currency" asp-items="Model.Currencies" class="form-select"></select>
+                <span asp-validation-for="Input.Currency" class="text-danger"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Row 4: 6. Remarks (58fr) | 7. Supporting Attachment (42fr) -->
+    <div class="remarks-attachment-row">
+        <section class="form-section-card" aria-labelledby="sec6-heading">
+            <div class="section-heading">
+                <div class="section-heading__left">
+                    <svg class="section-heading__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        <line x1="8" y1="9" x2="16" y2="9"></line>
+                        <line x1="8" y1="13" x2="13" y2="13"></line>
+                    </svg>
+                    <h2 id="sec6-heading" class="section-heading__title">6. Remarks</h2>
+                </div>
+                <span id="remarksCounter" class="remarks-counter" aria-live="polite">0 / 500 characters</span>
+            </div>
+
+            <textarea asp-for="Input.Remarks"
+                      id="remarks"
+                      maxlength="500"
+                      rows="4"
+                      class="form-control"
+                      placeholder="Enter your SAP authorization requirement / remarks..."></textarea>
+            <span asp-validation-for="Input.Remarks" class="text-danger"></span>
+        </section>
+
+        <section class="form-section-card" aria-labelledby="sec7-heading">
+            <div class="section-heading">
+                <div class="section-heading__left">
+                    <svg class="section-heading__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                    </svg>
+                    <h2 id="sec7-heading" class="section-heading__title">7. Supporting Attachment <span class="section-heading__hint">(Optional)</span></h2>
+                </div>
+            </div>
+
+            <div class="attachment-dropzone" id="attachmentDropzone" tabindex="0" role="group" aria-label="Supporting attachment upload">
+                <input asp-for="Input.Attachment"
+                       type="file"
+                       id="attachmentInput"
+                       class="attachment-input"
+                       accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" />
+
+                <div class="attachment-dropzone__prompt" id="attachmentPrompt">
+                    <svg class="attachment-dropzone__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M20 16.5A4.5 4.5 0 0 0 17.5 8h-1.26A7 7 0 1 0 4 14.9"></path>
+                        <polyline points="12 12 12 20"></polyline>
+                        <polyline points="8.5 15.5 12 12 15.5 15.5"></polyline>
+                    </svg>
+                    <span>Drag &amp; drop file here or</span>
+                    <button type="button" class="attachment-choose-btn" id="chooseFileBtn">Choose File</button>
+                </div>
+
+                <div class="attachment-selected" id="attachmentSelected">
+                    <span class="attachment-selected__meta" id="attachmentFileMeta"></span>
+                    <button type="button" class="attachment-remove-btn" id="removeAttachmentBtn">Remove</button>
+                </div>
+
+                <div class="attachment-dropzone__hint">
+                    Maximum file size: 5 MB | Allowed formats: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG
+                </div>
+            </div>
+            <span asp-validation-for="Input.Attachment" class="text-danger" id="attachmentError"></span>
+        </section>
+    </div>
+
+    <!-- Bottom-right actions -->
+    <div class="form-actions">
+        <button type="button" class="btn btn-outline" id="cancelFormBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submitRequestBtn">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+            <span id="submitBtnLabel">Submit</span>
+        </button>
+    </div>
+</form>
+
+<!-- Unsaved changes Cancel confirmation modal -->
+<div class="modal-backdrop" id="cancelConfirmModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+    <div class="modal-dialog">
+        <h3 id="cancelModalTitle">Discard Request?</h3>
+        <p>You have unsaved changes in this SAP Authorization Request. Are you sure you want to leave without submitting?</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-outline" id="cancelModalStay">Keep Editing</button>
+            <a asp-page="/Index" class="btn btn-danger">Discard &amp; Leave</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/sap-authorization.js" asp-append-version="true"></script>
+}

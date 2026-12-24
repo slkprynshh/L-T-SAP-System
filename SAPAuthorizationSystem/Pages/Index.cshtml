@@ -1,0 +1,87 @@
+@page
+@model SAPAuthorizationSystem.Pages.IndexModel
+@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="page-header">
+    <div class="page-header__title-wrap">
+        <svg class="page-header__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+        </svg>
+        <div>
+            <h1 class="page-header__title">Welcome to Shakti</h1>
+            <p class="page-header__subtitle">SAP Authorization Request System &ndash; L&amp;T Energy &ndash; CarbonLite Solutions</p>
+        </div>
+    </div>
+    <a asp-page="/SAPAuthorization/Create" class="btn btn-primary">New Authorization Request</a>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-card__label">Total Visible Requests</div>
+        <div class="kpi-card__value">@Model.Summary.TotalRequests</div>
+    </div>
+    <div class="kpi-card is-amber">
+        <div class="kpi-card__label">Pending My Approval</div>
+        <div class="kpi-card__value">@Model.PendingApprovalsCount</div>
+    </div>
+    <div class="kpi-card is-green">
+        <div class="kpi-card__label">Approved</div>
+        <div class="kpi-card__value">@Model.Summary.ApprovedCount</div>
+    </div>
+    <div class="kpi-card is-red">
+        <div class="kpi-card__label">Rejected</div>
+        <div class="kpi-card__value">@Model.Summary.RejectedCount</div>
+    </div>
+</div>
+
+<div class="section-heading">
+    <div class="section-heading__left">
+        <h2 class="section-heading__title">My Recent Requests</h2>
+    </div>
+    <a asp-page="/SAPAuthorization/MyRequests" class="btn btn-outline btn-sm">View All</a>
+</div>
+
+@if (Model.RecentRequests.Count == 0)
+{
+    <div class="empty-state">
+        You have not submitted any SAP authorization requests yet.
+        <div style="margin-top:12px;">
+            <a asp-page="/SAPAuthorization/Create" class="btn btn-primary btn-sm">Submit First Request</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="data-table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Request ID</th>
+                    <th>Request Type</th>
+                    <th>SAP Module</th>
+                    <th>Process</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.RecentRequests)
+                {
+                    <tr>
+                        <td><strong>#@item.RequestID</strong></td>
+                        <td>@item.RequestTypeName</td>
+                        <td>@item.ModuleName</td>
+                        <td>@item.ProcessName</td>
+                        <td>@item.CreatedDate.ToLocalTime().ToString("dd MMM yyyy")</td>
+                        <td><span class="@RequestStatuses.GetBadgeCssClass(item.RequestStatus)">@RequestStatuses.GetDisplayLabel(item.RequestStatus)</span></td>
+                        <td><a asp-page="/SAPAuthorization/Details" asp-route-id="@item.RequestID" class="btn btn-outline btn-sm">View Details</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

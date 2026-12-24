@@ -1,0 +1,84 @@
+@page
+@model SAPAuthorizationSystem.Pages.MasterData.IndexModel
+@{
+    ViewData["Title"] = "Master Data";
+}
+
+<div class="page-header">
+    <div class="page-header__title-wrap">
+        <div>
+            <h1 class="page-header__title">Master Data Overview</h1>
+            <p class="page-header__subtitle">Active configuration for Companies, Units, SAP Modules, Processes, Power Users, and HOD Assignments</p>
+        </div>
+    </div>
+</div>
+
+<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+    <a asp-page="/MasterData/Index" asp-route-Tab="companies" class="btn btn-sm @(Model.Tab == "companies" ? "btn-primary" : "btn-outline")">Companies &amp; Units</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="modules" class="btn btn-sm @(Model.Tab == "modules" ? "btn-primary" : "btn-outline")">SAP Modules &amp; Processes</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="powerusers" class="btn btn-sm @(Model.Tab == "powerusers" ? "btn-primary" : "btn-outline")">Power User Assignments</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="hods" class="btn btn-sm @(Model.Tab == "hods" ? "btn-primary" : "btn-outline")">HOD Assignments</a>
+</div>
+
+<div class="data-table-wrap">
+    @if (Model.Tab == "modules")
+    {
+        <table class="data-table">
+            <thead><tr><th>Module Code</th><th>Module Name</th><th>Process Code</th><th>Process Name</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.ModuleProcesses)
+                {
+                    <tr>
+                        <td>@r.ModuleCode</td><td>@r.ModuleName</td><td>@r.ProcessCode</td><td>@r.ProcessName</td>
+                        <td><span class="status-badge @(r.IsActive ? "status-approved" : "status-rejected")">@(r.IsActive ? "Active" : "Inactive")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else if (Model.Tab == "powerusers")
+    {
+        <table class="data-table">
+            <thead><tr><th>Module</th><th>Process</th><th>Power User</th><th>PS No</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.PowerUserRows)
+                {
+                    <tr>
+                        <td>@r.ModuleCode</td><td>@r.ProcessName</td><td>@r.EmployeeName</td><td>@r.PsNo</td>
+                        <td><span class="status-badge @(r.IsActive ? "status-approved" : "status-rejected")">@(r.IsActive ? "Active" : "Inactive")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else if (Model.Tab == "hods")
+    {
+        <table class="data-table">
+            <thead><tr><th>Company</th><th>Unit</th><th>Department</th><th>HOD</th><th>PS No</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.HODRows)
+                {
+                    <tr>
+                        <td>@r.CompanyName</td><td>@r.UnitName</td><td>@r.DepartmentName</td><td>@r.EmployeeName</td><td>@r.PsNo</td>
+                        <td><span class="status-badge @(r.IsActive ? "status-approved" : "status-rejected")">@(r.IsActive ? "Active" : "Inactive")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <table class="data-table">
+            <thead><tr><th>Company Code</th><th>Company Name</th><th>Unit Code</th><th>Unit Name</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.CompanyUnits)
+                {
+                    <tr>
+                        <td>@r.CompanyCode</td><td>@r.CompanyName</td><td>@r.UnitCode</td><td>@r.UnitName</td>
+                        <td><span class="status-badge @(r.IsActive ? "status-approved" : "status-rejected")">@(r.IsActive ? "Active" : "Inactive")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

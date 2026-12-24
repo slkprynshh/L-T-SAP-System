@@ -1,0 +1,25 @@
+@page
+@model SAPAuthorizationSystem.Pages.ErrorModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="page-header">
+    <div class="page-header__title-wrap">
+        <div>
+            <h1 class="page-header__title">Unable to Complete Request</h1>
+            <p class="page-header__subtitle">An unexpected error occurred while processing your request.</p>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-danger" role="alert">
+    Please try again or contact the IT Helpdesk with the reference ID below.
+</div>
+
+@if (!string.IsNullOrEmpty(Model.RequestId))
+{
+    <p><strong>Reference ID:</strong> <code>@Model.RequestId</code></p>
+}
+
+<a asp-page="/Index" class="btn btn-primary">Return to Home</a>

@@ -1,0 +1,142 @@
+@inject IEmployeeService EmployeeService
+@{
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty;
+    var employee = await EmployeeService.ResolveAuthenticatedEmployeeAsync(User);
+    var pendingCount = employee is not null
+        ? await EmployeeService.GetPendingApprovalCountAsync(employee.PsNo)
+        : 0;
+
+    bool IsActive(string prefix) =>
+        currentPage.Equals(prefix, StringComparison.OrdinalIgnoreCase) ||
+        (prefix != "/Index" && currentPage.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+}
+
+<nav class="corporate-nav" aria-label="Primary Navigation">
+    <div class="corporate-nav__inner">
+        <button type="button"
+                class="nav-mobile-toggle"
+                id="navMobileToggle"
+                aria-expanded="false"
+                aria-controls="primaryNavLinks"
+                aria-label="Toggle navigation menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </button>
+
+        <ul class="corporate-nav__links" id="primaryNavLinks">
+            <li>
+                <a asp-page="/Index" class="nav-link @(IsActive("/Index") ? "is-active" : "")">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M3 10.5L12 3l9 7.5"></path>
+                        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+                        <path d="M9 21v-6h6v6"></path>
+                    </svg>
+                    <span>Home</span>
+                </a>
+            </li>
+            <li>
+                <a asp-page="/SAPAuthorization/Create" class="nav-link @(IsActive("/SAPAuthorization/Create") ? "is-active" : "")">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="8" y1="13" x2="16" y2="13"></line>
+                        <line x1="8" y1="17" x2="13" y2="17"></line>
+                    </svg>
+                    <span>SAP Authorization Request</span>
+                </a>
+            </li>
+            <li>
+                <a asp-page="/SAPAuthorization/MyRequests" class="nav-link @(IsActive("/SAPAuthorization/MyRequests") || IsActive("/SAPAuthorization/Details") ? "is-active" : "")">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                        <line x1="7" y1="9" x2="17" y2="9"></line>
+                        <line x1="7" y1="13" x2="17" y2="13"></line>
+                        <line x1="7" y1="17" x2="12" y2="17"></line>
+                    </svg>
+                    <span>My Requests</span>
+                </a>
+            </li>
+            <li>
+                <a asp-page="/Approvals/Index" class="nav-link @(IsActive("/Approvals") ? "is-active" : "")">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M8.5 12.2l2.3 2.3 4.7-5"></path>
+                    </svg>
+                    <span>Approvals</span>
+                    @if (pendingCount > 0)
+                    {
+                        <span class="nav-badge" aria-label="@pendingCount pending approvals">@pendingCount</span>
+                    }
+                </a>
+            </li>
+            <li>
+                <a asp-page="/Reports/Index" class="nav-link @(IsActive("/Reports") ? "is-active" : "")">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <line x1="4" y1="20" x2="20" y2="20"></line>
+                        <rect x="6" y="12" width="3" height="8" rx="0.5"></rect>
+                        <rect x="11" y="8" width="3" height="12" rx="0.5"></rect>
+                        <rect x="16" y="5" width="3" height="15" rx="0.5"></rect>
+                    </svg>
+                    <span>Reports</span>
+                </a>
+            </li>
+            @if (employee?.IsAdmin == true)
+            {
+                <li class="nav-dropdown" data-dropdown>
+                    <button type="button"
+                            class="nav-link nav-dropdown__toggle @(IsActive("/MasterData") ? "is-active" : "")"
+                            aria-expanded="false"
+                            aria-haspopup="true">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                            <path d="M8 10h8"></path>
+                            <path d="M8 14h5"></path>
+                            <circle cx="17" cy="15" r="1.5"></circle>
+                        </svg>
+                        <span>Master Data</span>
+                        <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <ul class="nav-dropdown__menu" role="menu">
+                        <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="companies">Companies &amp; Units</a></li>
+                        <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="modules">SAP Modules &amp; Processes</a></li>
+                        <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="powerusers">Power User Assignments</a></li>
+                        <li role="none"><a role="menuitem" asp-page="/MasterData/Index" asp-route-tab="hods">HOD Assignments</a></li>
+                    </ul>
+                </li>
+            }
+        </ul>
+
+        <div class="corporate-nav__utilities">
+            <a asp-page="/Approvals/Index"
+               asp-route-status="Pending"
+               class="nav-bell"
+               title="@(pendingCount > 0 ? $"{pendingCount} pending approval(s)" : "No pending approvals")"
+               aria-label="Notifications">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                @if (pendingCount > 0)
+                {
+                    <span class="nav-bell__dot" aria-hidden="true"></span>
+                }
+            </a>
+
+            <div class="nav-user" title="Authenticated Enterprise User">
+                <svg class="nav-user__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"></circle>
+                    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+                </svg>
+                <div class="nav-user__meta">
+                    <span class="nav-user__name">@((employee?.Name ?? User.Identity?.Name ?? "Authenticated User").ToUpperInvariant())</span>
+                    <span class="nav-user__psno">PS No: @(employee?.PsNo ?? "Unmapped")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>

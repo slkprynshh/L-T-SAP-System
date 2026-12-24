@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 52" role="img" aria-label="L&amp;T Energy - CarbonLite Solutions (replace with official corporate asset)">
+  <!-- PLACEHOLDER: Replace this file with the official L&T Energy corporate SVG/PNG logo asset -->
+  <g transform="translate(4,4)">
+    <circle cx="22" cy="22" r="20" fill="none" stroke="#00458C" stroke-width="3.2"/>
+    <path d="M12.5 31L18 11.5h4.2l-4.2 15.3h8.4l-1.1 4.2H12.5z" fill="#00458C"/>
+    <path d="M23.5 16.5h13l-1 3.8h-4.4L28.2 31h-4.2l2.9-10.7h-4.4l1-3.8z" fill="#00458C"/>
+  </g>
+  <text x="56" y="25" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" font-style="italic" fill="#002B60">L&amp;T Energy</text>
+  <text x="56" y="42" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="600" font-style="italic" fill="#1768B3">CarbonLite Solutions</text>
+</svg>

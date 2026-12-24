@@ -1,0 +1,119 @@
+@page
+@model SAPAuthorizationSystem.Pages.SAPAuthorization.MyRequestsModel
+@{
+    ViewData["Title"] = "My Requests";
+}
+
+<div class="page-header">
+    <div class="page-header__title-wrap">
+        <svg class="page-header__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <line x1="7" y1="9" x2="17" y2="9"></line>
+            <line x1="7" y1="13" x2="17" y2="13"></line>
+            <line x1="7" y1="17" x2="12" y2="17"></line>
+        </svg>
+        <div>
+            <h1 class="page-header__title">My Requests</h1>
+            <p class="page-header__subtitle">Track the status and approval timeline of your submitted SAP authorization requests</p>
+        </div>
+    </div>
+    <a asp-page="/SAPAuthorization/Create" class="btn btn-primary">New Request</a>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="filter-bar__field">
+        <label class="form-label" for="searchTerm">Search</label>
+        <input id="searchTerm" name="SearchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Request ID, company, module, process..." />
+    </div>
+    <div class="filter-bar__field">
+        <label class="form-label" for="statusFilter">Status</label>
+        <select id="statusFilter" name="Status" class="form-select">
+            <option value="">All Statuses</option>
+            @foreach (var s in RequestStatuses.All)
+            {
+                <option value="@s" selected="@(Model.Status == s)">@RequestStatuses.GetDisplayLabel(s)</option>
+            }
+        </select>
+    </div>
+    <div class="filter-bar__field">
+        <label class="form-label" for="fromDate">From Date</label>
+        <input id="fromDate" name="FromDate" type="date" value="@(Model.FromDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+    </div>
+    <div class="filter-bar__field">
+        <label class="form-label" for="toDate">To Date</label>
+        <input id="toDate" name="ToDate" type="date" value="@(Model.ToDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+    </div>
+    <div class="filter-bar__actions">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a asp-page="/SAPAuthorization/MyRequests" class="btn btn-outline">Reset</a>
+    </div>
+</form>
+
+@if (Model.Results.Items.Count == 0)
+{
+    <div class="empty-state">No SAP authorization requests matched your filters.</div>
+}
+else
+{
+    <div class="data-table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Request ID</th>
+                    <th>Request Type</th>
+                    <th>Company</th>
+                    <th>SAP Module</th>
+                    <th>Process</th>
+                    <th>Power User</th>
+                    <th>HOD</th>
+                    <th>Submission Date</th>
+                    <th>Request Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Results.Items)
+                {
+                    <tr>
+                        <td><strong>#@item.RequestID</strong></td>
+                        <td>@item.RequestTypeName</td>
+                        <td>@item.CompanyName</td>
+                        <td>@item.ModuleName</td>
+                        <td>@item.ProcessName</td>
+                        <td>@item.PowerUserName <div style="font-size:11px;color:var(--lt-muted);">@item.PowerUserPsNo</div></td>
+                        <td>@item.HODName <div style="font-size:11px;color:var(--lt-muted);">@item.HODPsNo</div></td>
+                        <td>@item.CreatedDate.ToLocalTime().ToString("dd MMM yyyy")</td>
+                        <td><span class="@RequestStatuses.GetBadgeCssClass(item.RequestStatus)">@RequestStatuses.GetDisplayLabel(item.RequestStatus)</span></td>
+                        <td><a asp-page="/SAPAuthorization/Details" asp-route-id="@item.RequestID" class="btn btn-outline btn-sm">View Details</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination-bar">
+        <span>Showing @Model.Results.Items.Count of @Model.Results.TotalCount request(s) (Page @Model.Results.PageNumber of @Model.Results.TotalPages)</span>
+        <div class="pagination-controls">
+            @if (Model.Results.HasPreviousPage)
+            {
+                <a class="btn btn-outline btn-sm"
+                   asp-page="/SAPAuthorization/MyRequests"
+                   asp-route-SearchTerm="@Model.SearchTerm"
+                   asp-route-Status="@Model.Status"
+                   asp-route-FromDate="@(Model.FromDate?.ToString("yyyy-MM-dd"))"
+                   asp-route-ToDate="@(Model.ToDate?.ToString("yyyy-MM-dd"))"
+                   asp-route-PageNumber="@(Model.Results.PageNumber - 1)">Previous</a>
+            }
+            @if (Model.Results.HasNextPage)
+            {
+                <a class="btn btn-outline btn-sm"
+                   asp-page="/SAPAuthorization/MyRequests"
+                   asp-route-SearchTerm="@Model.SearchTerm"
+                   asp-route-Status="@Model.Status"
+                   asp-route-FromDate="@(Model.FromDate?.ToString("yyyy-MM-dd"))"
+                   asp-route-ToDate="@(Model.ToDate?.ToString("yyyy-MM-dd"))"
+                   asp-route-PageNumber="@(Model.Results.PageNumber + 1)">Next</a>
+            }
+        </div>
+    </div>
+}

@@ -1,0 +1,103 @@
+@page
+@model SAPAuthorizationSystem.Pages.Approvals.IndexModel
+@{
+    ViewData["Title"] = "Approvals";
+}
+
+<div class="page-header">
+    <div class="page-header__title-wrap">
+        <svg class="page-header__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M8.5 12.2l2.3 2.3 4.7-5"></path>
+        </svg>
+        <div>
+            <h1 class="page-header__title">Approvals Dashboard</h1>
+            <p class="page-header__subtitle">Review and act on SAP authorization requests assigned to you as Power User or HOD</p>
+        </div>
+    </div>
+</div>
+
+<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+    <a asp-page="/Approvals/Index" asp-route-Status="Pending" class="btn btn-sm @(Model.Status == "Pending" ? "btn-primary" : "btn-outline")">Pending Action</a>
+    <a asp-page="/Approvals/Index" asp-route-Status="Approved" class="btn btn-sm @(Model.Status == "Approved" ? "btn-primary" : "btn-outline")">Approved</a>
+    <a asp-page="/Approvals/Index" asp-route-Status="Rejected" class="btn btn-sm @(Model.Status == "Rejected" ? "btn-primary" : "btn-outline")">Rejected</a>
+    <a asp-page="/Approvals/Index" asp-route-Status="" class="btn btn-sm @(string.IsNullOrEmpty(Model.Status) ? "btn-primary" : "btn-outline")">All Assigned</a>
+</div>
+
+<form method="get" class="filter-bar">
+    <input type="hidden" name="Status" value="@Model.Status" />
+    <div class="filter-bar__field">
+        <label class="form-label" for="approvalSearch">Search</label>
+        <input id="approvalSearch" name="SearchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Request ID, employee name, PS No, module..." />
+    </div>
+    <div class="filter-bar__actions">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a asp-page="/Approvals/Index" asp-route-Status="@Model.Status" class="btn btn-outline">Reset</a>
+    </div>
+</form>
+
+@if (Model.Results.Items.Count == 0)
+{
+    <div class="empty-state">No requests found in this approval queue.</div>
+}
+else
+{
+    <div class="data-table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Request ID</th>
+                    <th>Employee</th>
+                    <th>Request Type</th>
+                    <th>Company / Unit</th>
+                    <th>SAP Module</th>
+                    <th>Process</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Results.Items)
+                {
+                    <tr>
+                        <td><strong>#@item.RequestID</strong></td>
+                        <td>@item.EmployeeName <div style="font-size:11px;color:var(--lt-muted);">PS No: @item.EmployeePsNo</div></td>
+                        <td>@item.RequestTypeName</td>
+                        <td>@item.CompanyName <div style="font-size:11px;color:var(--lt-muted);">@item.UnitName</div></td>
+                        <td>@item.ModuleName</td>
+                        <td>@item.ProcessName</td>
+                        <td>@item.CreatedDate.ToLocalTime().ToString("dd MMM yyyy")</td>
+                        <td><span class="@RequestStatuses.GetBadgeCssClass(item.RequestStatus)">@RequestStatuses.GetDisplayLabel(item.RequestStatus)</span></td>
+                        <td>
+                            <div style="display:flex;gap:6px;">
+                                @if (item.CanCurrentUserAct)
+                                {
+                                    <a asp-page="/Approvals/Review" asp-route-id="@item.RequestID" class="btn btn-primary btn-sm">Review &amp; Act</a>
+                                }
+                                else
+                                {
+                                    <a asp-page="/SAPAuthorization/Details" asp-route-id="@item.RequestID" class="btn btn-outline btn-sm">View Details</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination-bar">
+        <span>Showing @Model.Results.Items.Count of @Model.Results.TotalCount request(s) (Page @Model.Results.PageNumber of @Model.Results.TotalPages)</span>
+        <div class="pagination-controls">
+            @if (Model.Results.HasPreviousPage)
+            {
+                <a class="btn btn-outline btn-sm" asp-page="/Approvals/Index" asp-route-Status="@Model.Status" asp-route-SearchTerm="@Model.SearchTerm" asp-route-PageNumber="@(Model.Results.PageNumber - 1)">Previous</a>
+            }
+            @if (Model.Results.HasNextPage)
+            {
+                <a class="btn btn-outline btn-sm" asp-page="/Approvals/Index" asp-route-Status="@Model.Status" asp-route-SearchTerm="@Model.SearchTerm" asp-route-PageNumber="@(Model.Results.PageNumber + 1)">Next</a>
+            }
+        </div>
+    </div>
+}

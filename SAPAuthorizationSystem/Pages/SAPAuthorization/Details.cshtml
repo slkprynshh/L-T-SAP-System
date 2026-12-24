@@ -1,0 +1,93 @@
+@page "{id:int}"
+@model SAPAuthorizationSystem.Pages.SAPAuthorization.DetailsModel
+@{
+    ViewData["Title"] = $"Request #{Model.Details?.RequestID}";
+    var d = Model.Details!;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/sap-authorization.css" asp-append-version="true" />
+}
+
+<div class="page-header">
+    <div class="page-header__title-wrap">
+        <div>
+            <h1 class="page-header__title">SAP Authorization Request #@d.RequestID</h1>
+            <p class="page-header__subtitle">@d.RequestTypeName &middot; Submitted @d.CreatedDate.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</p>
+        </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="@RequestStatuses.GetBadgeCssClass(d.RequestStatus)">@RequestStatuses.GetDisplayLabel(d.RequestStatus)</span>
+        @if (d.CanApproveOrReject)
+        {
+            <a asp-page="/Approvals/Review" asp-route-id="@d.RequestID" class="btn btn-primary btn-sm">Review &amp; Act</a>
+        }
+        <a asp-page="/SAPAuthorization/MyRequests" class="btn btn-outline btn-sm">Back to List</a>
+    </div>
+</div>
+
+<section class="form-section-card" style="margin-bottom:14px;">
+    <div class="section-heading">
+        <div class="section-heading__left">
+            <h2 class="section-heading__title">Approval Workflow Timeline</h2>
+        </div>
+    </div>
+    <partial name="_ApprovalTimeline" model="d.Timeline" />
+</section>
+
+<section class="form-section-card" style="margin-bottom:14px;">
+    <div class="section-heading">
+        <div class="section-heading__left">
+            <h2 class="section-heading__title">Request &amp; Authorization Summary</h2>
+        </div>
+    </div>
+    <div class="details-grid">
+        <div><div class="detail-item__label">Employee</div><div class="detail-item__value">@d.EmployeeName (PS No: @d.EmployeePsNo)</div></div>
+        <div><div class="detail-item__label">Department</div><div class="detail-item__value">@d.DepartmentName</div></div>
+        <div><div class="detail-item__label">Request Type</div><div class="detail-item__value">@d.RequestTypeName</div></div>
+        <div><div class="detail-item__label">Company</div><div class="detail-item__value">@d.CompanyName</div></div>
+        <div><div class="detail-item__label">Unit</div><div class="detail-item__value">@d.UnitName</div></div>
+        <div><div class="detail-item__label">SAP Module</div><div class="detail-item__value">@d.ModuleName</div></div>
+        <div><div class="detail-item__label">Process</div><div class="detail-item__value">@d.ProcessName</div></div>
+        <div><div class="detail-item__label">Plant</div><div class="detail-item__value">@(string.IsNullOrWhiteSpace(d.Plant) ? "—" : d.Plant)</div></div>
+        <div><div class="detail-item__label">Purchasing Group</div><div class="detail-item__value">@(string.IsNullOrWhiteSpace(d.PurchasingGroup) ? "—" : d.PurchasingGroup)</div></div>
+        <div><div class="detail-item__label">Profit Center</div><div class="detail-item__value">@(string.IsNullOrWhiteSpace(d.ProfitCenter) ? "—" : d.ProfitCenter)</div></div>
+        <div><div class="detail-item__label">Cost Center</div><div class="detail-item__value">@(string.IsNullOrWhiteSpace(d.CostCenter) ? "—" : d.CostCenter)</div></div>
+        <div><div class="detail-item__label">Currency</div><div class="detail-item__value">@(string.IsNullOrWhiteSpace(d.Currency) ? "All" : d.Currency)</div></div>
+    </div>
+</section>
+
+<div class="remarks-attachment-row">
+    <section class="form-section-card">
+        <div class="section-heading">
+            <div class="section-heading__left"><h2 class="section-heading__title">Employee Remarks</h2></div>
+        </div>
+        <div class="detail-item__value" style="white-space:pre-wrap;">@(string.IsNullOrWhiteSpace(d.Remarks) ? "No remarks provided." : d.Remarks)</div>
+    </section>
+
+    <section class="form-section-card">
+        <div class="section-heading">
+            <div class="section-heading__left"><h2 class="section-heading__title">Supporting Attachment</h2></div>
+        </div>
+        @if (d.Attachments.Count == 0)
+        {
+            <div class="detail-item__value" style="color:var(--lt-muted);">No supporting attachment uploaded.</div>
+        }
+        else
+        {
+            @foreach (var att in d.Attachments)
+            {
+                <div class="attachment-selected is-visible" style="margin-bottom:8px;">
+                    <span class="attachment-selected__meta">
+                        <strong>@att.OriginalFileName</strong> (@(Math.Round(att.FileSizeBytes / 1024.0, 1)) KB)
+                    </span>
+                    <a asp-page="/SAPAuthorization/Details"
+                       asp-page-handler="DownloadAttachment"
+                       asp-route-id="@d.RequestID"
+                       asp-route-attachmentId="@att.AttachmentID"
+                       class="btn btn-outline btn-sm">Download</a>
+                </div>
+            }
+        }
+    </section>
+</div>

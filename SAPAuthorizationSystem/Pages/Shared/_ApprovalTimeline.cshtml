@@ -1,0 +1,71 @@
+@model IReadOnlyList<ApprovalStageViewModel>
+
+<div class="approval-timeline" aria-label="Approval Workflow Timeline">
+    @for (var i = 0; i < Model.Count; i++)
+    {
+        var stage = Model[i];
+        var stateClass = stage.Status switch
+        {
+            "Submitted" => "stage-submitted",
+            "Approved" => "stage-approved",
+            "Rejected" => "stage-rejected",
+            "NotReached" => "stage-not-reached",
+            _ => "stage-pending"
+        };
+        var stateLabel = stage.Status switch
+        {
+            "Submitted" => "Submitted",
+            "Approved" => "Approved",
+            "Rejected" => "Rejected",
+            "NotReached" => "Not Reached",
+            _ => "Pending"
+        };
+
+        <div class="timeline-step @stateClass">
+            <div class="timeline-step__marker" aria-hidden="true">
+                @if (stage.Status is "Approved" or "Submitted")
+                {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                }
+                else if (stage.Status == "Rejected")
+                {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                }
+                else if (stage.Status == "NotReached")
+                {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                }
+                else
+                {
+                    <span class="timeline-step__num">@(i + 1)</span>
+                }
+            </div>
+
+            <div class="timeline-step__body">
+                <div class="timeline-step__header">
+                    <span class="timeline-step__title">@stage.StageName</span>
+                    <span class="timeline-step__status">@stateLabel</span>
+                </div>
+                <div class="timeline-step__person">
+                    <strong>@stage.AssignedName</strong>
+                    <span>(PS No: @stage.AssignedPsNo)</span>
+                </div>
+                @if (stage.ActionDate.HasValue)
+                {
+                    <div class="timeline-step__date">@stage.ActionDate.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(stage.Comments))
+                {
+                    <div class="timeline-step__comments">@stage.Comments</div>
+                }
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,19 @@
+<script>
+    // Unobtrusive validation helpers (locally hosted without external CDN dependencies)
+    window.ShaktiValidation = {
+        clearFieldError(fieldId) {
+            const span = document.querySelector(`[data-valmsg-for="${fieldId}"]`);
+            if (span) {
+                span.textContent = "";
+                span.classList.remove("field-validation-error");
+            }
+        },
+        setFieldError(fieldId, message) {
+            const span = document.querySelector(`[data-valmsg-for="${fieldId}"]`);
+            if (span) {
+                span.textContent = message;
+                span.classList.add("field-validation-error");
+            }
+        }
+    };
+</script>
