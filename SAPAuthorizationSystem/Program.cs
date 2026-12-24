@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
+using SAPAuthorizationSystem.Authorization;
 using SAPAuthorizationSystem.Configuration;
 using SAPAuthorizationSystem.Data;
 using SAPAuthorizationSystem.Services;
@@ -49,7 +50,11 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
+
+    options.AddPolicy("AdminOnly", policy =>
+        policy.Requirements.Add(new AdminRequirement()));
 });
+builder.Services.AddScoped<IAuthorizationHandler, AdminAuthorizationHandler>();
 
 // Anti-forgery header configuration for AJAX / Fetch POST requests
 builder.Services.AddAntiforgery(options =>
@@ -69,6 +74,16 @@ builder.Services.AddScoped<RequestService>();
 builder.Services.AddScoped<IRequestService>(sp => sp.GetRequiredService<RequestService>());
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(15);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
@@ -81,17 +96,22 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Basic enterprise security headers
+// Enterprise OWASP security headers
 app.Use(async (context, next) =>
 {
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["X-XSS-Protection"] = "0";
+    context.Response.Headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'self'; form-action 'self';";
     await next();
 });
 
 app.UseStaticFiles();
 app.UseRouting();
+app.UseSession();
 
 app.UseAuthentication();
 app.UseAuthorization();

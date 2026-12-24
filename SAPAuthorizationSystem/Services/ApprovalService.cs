@@ -153,6 +153,13 @@ public class ApprovalService : IApprovalService
                 return ServiceResult<RequestDetailsViewModel>.Fail("Request not found.");
             }
 
+            // Separation of Duties (SoD): prevent self-approval / self-rejection
+            if (string.Equals(req.EmployeePsNo, approver.PsNo, StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning("Self-action attempt blocked on RequestID {RequestId} by PsNo {PsNo}.", requestId, approver.PsNo);
+                return ServiceResult<RequestDetailsViewModel>.Fail("You cannot approve or reject your own authorization request.");
+            }
+
             if (req.RequestStatus == RequestStatuses.PendingPowerUser)
             {
                 if (!string.Equals(req.PowerUserPsNo, approver.PsNo, StringComparison.OrdinalIgnoreCase) ||
@@ -355,6 +362,13 @@ public class ApprovalService : IApprovalService
             if (req is null)
             {
                 return ServiceResult<RequestDetailsViewModel>.Fail("Request not found.");
+            }
+
+            // Separation of Duties (SoD): prevent self-approval / self-rejection
+            if (string.Equals(req.EmployeePsNo, approver.PsNo, StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning("Self-action attempt blocked on RequestID {RequestId} by PsNo {PsNo}.", requestId, approver.PsNo);
+                return ServiceResult<RequestDetailsViewModel>.Fail("You cannot approve or reject your own authorization request.");
             }
 
             if (req.RequestStatus == RequestStatuses.PendingPowerUser)

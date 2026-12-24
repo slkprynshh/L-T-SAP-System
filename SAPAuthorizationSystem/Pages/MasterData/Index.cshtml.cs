@@ -9,7 +9,7 @@ using SAPAuthorizationSystem.Services.Interfaces;
 
 namespace SAPAuthorizationSystem.Pages.MasterData;
 
-[Authorize]
+[Authorize(Policy = "AdminOnly")]
 public class IndexModel : PageModel
 {
     private readonly ApplicationDbContext _context;

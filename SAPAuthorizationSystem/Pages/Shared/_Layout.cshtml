@@ -56,7 +56,67 @@
         <partial name="_CorporateFooter" />
     </div>
 
+    <!-- Session Expiration Warning Modal (15 min idle timeout, 2 min warning) -->
+    <div class="modal-backdrop" id="sessionTimeoutModal" role="dialog" aria-modal="true" aria-labelledby="sessionModalTitle">
+        <div class="modal-dialog">
+            <h3 id="sessionModalTitle">Session Expiring Soon</h3>
+            <p>
+                For your security, your Shakti session will expire in
+                <strong id="sessionCountdown">02:00</strong> due to inactivity.
+            </p>
+            <div class="modal-actions">
+                <a asp-page="/Index" class="btn btn-outline">Close / Refresh</a>
+                <button type="button" class="btn btn-primary" id="continueSessionBtn">Continue Session</button>
+            </div>
+        </div>
+    </div>
+
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const IDLE_MS = 15 * 60 * 1000;
+            const WARN_MS = 13 * 60 * 1000;
+            const modal = document.getElementById("sessionTimeoutModal");
+            const countdownEl = document.getElementById("sessionCountdown");
+            const continueBtn = document.getElementById("continueSessionBtn");
+            if (!modal || !countdownEl || !continueBtn) return;
+
+            let warnTimer, expireTimer, tickTimer, remainingSec = 120;
+
+            function format(sec) {
+                const m = String(Math.floor(sec / 60)).padStart(2, "0");
+                const s = String(sec % 60).padStart(2, "0");
+                return m + ":" + s;
+            }
+
+            function resetTimers() {
+                clearTimeout(warnTimer);
+                clearTimeout(expireTimer);
+                clearInterval(tickTimer);
+                modal.classList.remove("is-open");
+
+                warnTimer = setTimeout(function () {
+                    remainingSec = 120;
+                    countdownEl.textContent = format(remainingSec);
+                    modal.classList.add("is-open");
+                    tickTimer = setInterval(function () {
+                        remainingSec = Math.max(0, remainingSec - 1);
+                        countdownEl.textContent = format(remainingSec);
+                    }, 1000);
+                }, WARN_MS);
+
+                expireTimer = setTimeout(function () {
+                    window.location.reload();
+                }, IDLE_MS);
+            }
+
+            continueBtn.addEventListener("click", resetTimers);
+            ["click", "keydown"].forEach(evt => document.addEventListener(evt, function () {
+                if (!modal.classList.contains("is-open")) resetTimers();
+            }));
+            resetTimers();
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
