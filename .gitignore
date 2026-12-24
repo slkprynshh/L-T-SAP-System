@@ -1,0 +1,24 @@
+# Visual Studio / .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+
+# Secrets & local configs
+appsettings.Local.json
+secrets.json
+.env
+
+# Confidential uploaded attachments (stored outside wwwroot)
+App_Data/Attachments/
+**/App_Data/Attachments/*
+
+# OS / logs
+.DS_Store
+Thumbs.db
+logs/
+*.log

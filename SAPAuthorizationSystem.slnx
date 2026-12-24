@@ -1,0 +1,8 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+  </Configurations>
+  <Project Path="SAPAuthorizationSystem/SAPAuthorizationSystem.csproj" />
+  <Project Path="SAPAuthorizationSystem.Tests/SAPAuthorizationSystem.Tests.csproj" />
+</Solution>
