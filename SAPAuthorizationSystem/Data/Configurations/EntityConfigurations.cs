@@ -97,6 +97,8 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(x => x.DomainUsername).HasMaxLength(200);
         builder.Property(x => x.IsAdmin).HasDefaultValue(false);
         builder.Property(x => x.IsActive).HasDefaultValue(true);
+        builder.Property(x => x.AssignedPowerUserPsNo).HasMaxLength(50);
+        builder.Property(x => x.AssignedHodPsNo).HasMaxLength(50);
         builder.Property(x => x.CreatedDate).HasPrecision(3).HasDefaultValueSql("SYSUTCDATETIME()");
         builder.HasIndex(x => x.DomainUsername)
             .IsUnique()

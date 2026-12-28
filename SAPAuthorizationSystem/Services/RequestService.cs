@@ -99,25 +99,57 @@ public class RequestService : IRequestService
             return ServiceResult<int>.Fail("The selected process does not belong to the selected SAP module.", "Input.ProcessID");
         }
 
-        // Authoritative server-side approver resolution ONLY (never trust client-supplied approver IDs)
-        var powerUserResult = await _masterDataService.GetPowerUserByProcessAsync(input.ProcessID!.Value, cancellationToken);
-        if (!powerUserResult.Success || powerUserResult.Approver is null)
-        {
-            _logger.LogWarning("Fail-closed: no active Power User configured for ProcessID {ProcessId} (requester PsNo {PsNo}).", input.ProcessID!.Value, employee.PsNo);
-            return ServiceResult<int>.Fail(powerUserResult.ErrorMessage ?? "No active Power User is configured for the selected process.", "Input.ProcessID");
-        }
-        var powerUserApprover = powerUserResult.Approver;
+        // Authoritative server-side approver resolution:
+        // 1. Prefer dedicated employee routing mapping (AssignedPowerUserPsNo / AssignedHodPsNo)
+        // 2. Fall back to dbo.PowerUser (by ProcessID) and dbo.HODAssignment (by CompanyID, DepartmentID)
+        var employeeRouting = await _context.Employees
+            .AsNoTracking()
+            .Where(e => e.PsNo == employee.PsNo && e.IsActive)
+            .Select(e => new { e.AssignedPowerUserPsNo, e.AssignedHodPsNo })
+            .SingleOrDefaultAsync(cancellationToken);
 
-        var hodResult = await _masterDataService.GetHODByOrganizationAsync(
-            input.CompanyID!.Value,
-            employee.DepartmentID,
-            cancellationToken);
-        if (!hodResult.Success || hodResult.Approver is null)
+        ApproverViewModel? powerUserApprover = null;
+        if (!string.IsNullOrWhiteSpace(employeeRouting?.AssignedPowerUserPsNo))
         {
-            _logger.LogWarning("Fail-closed: no active HOD configured for CompanyID {CompanyId}, DepartmentID {DepartmentId} (requester PsNo {PsNo}).", input.CompanyID!.Value, employee.DepartmentID, employee.PsNo);
-            return ServiceResult<int>.Fail(hodResult.ErrorMessage ?? "No active HOD is configured for the selected organization.", "Input.CompanyID");
+            powerUserApprover = await _context.Employees
+                .AsNoTracking()
+                .Where(e => e.PsNo == employeeRouting.AssignedPowerUserPsNo && e.IsActive)
+                .Select(e => new ApproverViewModel { PsNo = e.PsNo, Name = e.Name })
+                .SingleOrDefaultAsync(cancellationToken);
         }
-        var hodApprover = hodResult.Approver;
+        if (powerUserApprover is null)
+        {
+            var powerUserResult = await _masterDataService.GetPowerUserByProcessAsync(input.ProcessID!.Value, cancellationToken);
+            if (!powerUserResult.Success || powerUserResult.Approver is null)
+            {
+                _logger.LogWarning("Fail-closed: no active Power User configured for ProcessID {ProcessId} (requester PsNo {PsNo}).", input.ProcessID!.Value, employee.PsNo);
+                return ServiceResult<int>.Fail(powerUserResult.ErrorMessage ?? "No active Power User is configured for the selected process.", "Input.ProcessID");
+            }
+            powerUserApprover = powerUserResult.Approver;
+        }
+
+        ApproverViewModel? hodApprover = null;
+        if (!string.IsNullOrWhiteSpace(employeeRouting?.AssignedHodPsNo))
+        {
+            hodApprover = await _context.Employees
+                .AsNoTracking()
+                .Where(e => e.PsNo == employeeRouting.AssignedHodPsNo && e.IsActive)
+                .Select(e => new ApproverViewModel { PsNo = e.PsNo, Name = e.Name })
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+        if (hodApprover is null)
+        {
+            var hodResult = await _masterDataService.GetHODByOrganizationAsync(
+                input.CompanyID!.Value,
+                employee.DepartmentID,
+                cancellationToken);
+            if (!hodResult.Success || hodResult.Approver is null)
+            {
+                _logger.LogWarning("Fail-closed: no active HOD configured for CompanyID {CompanyId}, DepartmentID {DepartmentId} (requester PsNo {PsNo}).", input.CompanyID!.Value, employee.DepartmentID, employee.PsNo);
+                return ServiceResult<int>.Fail(hodResult.ErrorMessage ?? "No active HOD is configured for the selected organization.", "Input.CompanyID");
+            }
+            hodApprover = hodResult.Approver;
+        }
 
         // Validate optional attachment before saving anything
         var attachmentValidation = _attachmentService.ValidateAttachment(input.Attachment);

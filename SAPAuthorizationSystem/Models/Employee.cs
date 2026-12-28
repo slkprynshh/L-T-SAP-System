@@ -10,6 +10,8 @@ public class Employee
     public string? DomainUsername { get; set; }
     public bool IsAdmin { get; set; }
     public bool IsActive { get; set; } = true;
+    public string? AssignedPowerUserPsNo { get; set; }
+    public string? AssignedHodPsNo { get; set; }
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
 
     public Department? Department { get; set; }

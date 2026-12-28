@@ -1,0 +1,28 @@
+Here is the complete list of PS Numbers and their exact routing hierarchy in SAPAuthorizationDB:
+
+HODs (4)
+PS No.	Name
+20020001	Dummy HOD 1
+20020002	Dummy HOD 2
+20020003	Dummy HOD 3
+20020004	Dummy HOD 4
+Power Users (6)
+PS No.	Name	Assigned HOD
+20010001	Dummy Power User 1	20020001
+20010002	Dummy Power User 2	20020001
+20010003	Dummy Power User 3	20020002
+20010004	Dummy Power User 4	20020002
+20010005	Dummy Power User 5	20020003
+20010006	Dummy Power User 6	20020004
+Employees (10)
+PS No.	Name	Assigned Power User	Assigned HOD
+20030001	Dummy Employee 1	20010001	20020001
+20030002	Dummy Employee 2	20010001	20020001
+20030003	Dummy Employee 3	20010002	20020001
+20030004	Dummy Employee 4	20010003	20020002
+20030005	Dummy Employee 5	20010003	20020002
+20030006	Dummy Employee 6	20010004	20020002
+20030007	Dummy Employee 7	20010005	20020003
+20030008	Dummy Employee 8	20010005	20020003
+20030009	Dummy Employee 9	20010006	20020004
+20030010	Dummy Employee 10	20010006
