@@ -1,4 +1,6 @@
 @inject IEmployeeService EmployeeService
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty;
     var employee = await EmployeeService.ResolveAuthenticatedEmployeeAsync(User);
@@ -117,16 +119,138 @@
                 }
             </a>
 
-            <div class="nav-user" title="Authenticated Enterprise User">
-                <svg class="nav-user__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <circle cx="12" cy="8" r="4"></circle>
-                    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
-                </svg>
-                <div class="nav-user__meta">
-                    <span class="nav-user__name">@((employee?.Name ?? User.Identity?.Name ?? "Authenticated User").ToUpperInvariant())</span>
-                    <span class="nav-user__psno">PS No: @(employee?.PsNo ?? "Unmapped")</span>
+            @if (HostEnv.IsDevelopment())
+            {
+                var devCsrf = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+                <div class="nav-dropdown" data-dropdown>
+                    <button type="button"
+                            class="nav-link nav-dropdown__toggle nav-user-trigger"
+                            aria-expanded="false"
+                            aria-haspopup="true"
+                            title="Switch User / Role (Dev)">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <circle cx="12" cy="8" r="4"></circle>
+                            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+                        </svg>
+                        <div class="nav-user__meta">
+                            <span class="nav-user__name">@((employee?.Name ?? User.Identity?.Name ?? "Authenticated User").ToUpperInvariant())</span>
+                            <span class="nav-user__psno">PS No: @(employee?.PsNo ?? "Unmapped")</span>
+                        </div>
+                        <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+
+                    <div class="nav-dropdown__menu nav-dropdown__menu--end" style="min-width:290px;padding:12px;">
+                        <div style="font-size:11.5px;color:#52647c;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e6edf6;">
+                            Active PS No: <strong>@(employee?.PsNo ?? "Unmapped")</strong>
+                        </div>
+
+                        <!-- Power User Drawer -->
+                        <details style="margin-bottom:8px;border:1px solid #d5e0ed;border-radius:6px;padding:6px 8px;background:#f8fbff;">
+                            <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#092453;">Power User</summary>
+                            <div style="margin-top:8px;">
+                                <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px;cursor:pointer;">
+                                    <input type="checkbox" id="devCheckPowerUser" />
+                                    <span>Act as Power User</span>
+                                </label>
+                                <div id="devPanelPowerUser" style="display:none;">
+                                    <div class="alert alert-danger" id="devErrPowerUser" style="display:none;padding:6px 8px;font-size:11.5px;margin-bottom:6px;"></div>
+                                    <input type="text" id="devPsPowerUser" class="form-control" value="20010001" placeholder="Power User PS No." style="height:28px;font-size:12px;margin-bottom:6px;" />
+                                    <input type="password" id="devPwPowerUser" class="form-control" placeholder="Password" style="height:28px;font-size:12px;margin-bottom:6px;" />
+                                    <button type="button" class="btn btn-primary btn-sm" data-dev-role-btn="PowerUser" data-csrf="@devCsrf" style="width:100%;height:28px;font-size:12px;">Verify &amp; Switch</button>
+                                </div>
+                            </div>
+                        </details>
+
+                        <!-- HOD Drawer -->
+                        <details style="margin-bottom:8px;border:1px solid #d5e0ed;border-radius:6px;padding:6px 8px;background:#f8fbff;">
+                            <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#092453;">HOD</summary>
+                            <div style="margin-top:8px;">
+                                <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px;cursor:pointer;">
+                                    <input type="checkbox" id="devCheckHod" />
+                                    <span>Act as HOD</span>
+                                </label>
+                                <div id="devPanelHod" style="display:none;">
+                                    <div class="alert alert-danger" id="devErrHod" style="display:none;padding:6px 8px;font-size:11.5px;margin-bottom:6px;"></div>
+                                    <input type="text" id="devPsHod" class="form-control" value="20020001" placeholder="HOD PS No." style="height:28px;font-size:12px;margin-bottom:6px;" />
+                                    <input type="password" id="devPwHod" class="form-control" placeholder="Password" style="height:28px;font-size:12px;margin-bottom:6px;" />
+                                    <button type="button" class="btn btn-primary btn-sm" data-dev-role-btn="Hod" data-csrf="@devCsrf" style="width:100%;height:28px;font-size:12px;">Verify &amp; Switch</button>
+                                </div>
+                            </div>
+                        </details>
+
+                        <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px;">
+                            <a href="/dev/switch-user?psNo=20033616&amp;returnUrl=/Approvals/Index" style="font-size:12px;">20033616 &ndash; Local Developer</a>
+                        </div>
+
+                        <form method="post" action="/dev/switch-user" style="display:flex;gap:5px;margin-bottom:8px;">
+                            <input type="hidden" name="__RequestVerificationToken" value="@devCsrf" />
+                            <input type="hidden" name="returnUrl" value="/Approvals/Index" />
+                            <input type="text" name="psNo" class="form-control" placeholder="Custom PS No..." style="height:28px;font-size:12px;padding:2px 8px;" required />
+                            <button type="submit" class="btn btn-primary btn-sm" style="height:28px;padding:0 10px;font-size:11.5px;">Go</button>
+                        </form>
+
+                        <form method="post" action="/dev/reset-user">
+                            <input type="hidden" name="__RequestVerificationToken" value="@devCsrf" />
+                            <button type="submit" class="btn btn-outline btn-sm" style="width:100%;height:28px;font-size:11.5px;">Sign Out / Exit Impersonation</button>
+                        </form>
+                    </div>
                 </div>
-            </div>
+
+                <script nonce="@Context.Items["CspNonce"]">
+                    (function () {
+                        const puCheck = document.getElementById("devCheckPowerUser");
+                        const puPanel = document.getElementById("devPanelPowerUser");
+                        const hodCheck = document.getElementById("devCheckHod");
+                        const hodPanel = document.getElementById("devPanelHod");
+                        if (puCheck && puPanel) puCheck.addEventListener("change", () => { puPanel.style.display = puCheck.checked ? "block" : "none"; });
+                        if (hodCheck && hodPanel) hodCheck.addEventListener("change", () => { hodPanel.style.display = hodCheck.checked ? "block" : "none"; });
+
+                        document.querySelectorAll("[data-dev-role-btn]").forEach(btn => {
+                            btn.addEventListener("click", async () => {
+                                const role = btn.getAttribute("data-dev-role-btn");
+                                const isPu = role === "PowerUser";
+                                const psEl = document.getElementById(isPu ? "devPsPowerUser" : "devPsHod");
+                                const pwEl = document.getElementById(isPu ? "devPwPowerUser" : "devPwHod");
+                                const errEl = document.getElementById(isPu ? "devErrPowerUser" : "devErrHod");
+                                errEl.style.display = "none";
+
+                                const res = await fetch("/dev/switch-role", {
+                                    method: "POST",
+                                    headers: {
+                                        "Content-Type": "application/json",
+                                        "RequestVerificationToken": btn.getAttribute("data-csrf")
+                                    },
+                                    body: JSON.stringify({ psNo: psEl.value.trim(), password: pwEl.value, role })
+                                });
+
+                                if (res.ok) {
+                                    const data = await res.json();
+                                    window.location.href = data.redirectUrl || "/Approvals/Index";
+                                    return;
+                                }
+                                const errData = await res.json().catch(() => null);
+                                errEl.textContent = errData?.message || "Invalid credentials.";
+                                errEl.style.display = "flex";
+                            });
+                        });
+                    })();
+                </script>
+            }
+            else
+            {
+                <div class="nav-user" title="Authenticated Enterprise User">
+                    <svg class="nav-user__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4"></circle>
+                        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+                    </svg>
+                    <div class="nav-user__meta">
+                        <span class="nav-user__name">@((employee?.Name ?? User.Identity?.Name ?? "Authenticated User").ToUpperInvariant())</span>
+                        <span class="nav-user__psno">PS No: @(employee?.PsNo ?? "Unmapped")</span>
+                    </div>
+                </div>
+            }
         </div>
     </div>
 </nav>

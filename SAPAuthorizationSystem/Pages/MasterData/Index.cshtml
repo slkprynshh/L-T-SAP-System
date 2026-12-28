@@ -296,6 +296,13 @@
                             return;
                         }
 
+                        if (res.status === 429) {
+                            const data429 = await res.json().catch(() => null);
+                            gateError.textContent = data429?.message || "Too many attempts. Please wait a minute and try again.";
+                            gateError.style.display = "flex";
+                            return;
+                        }
+
                         const data = await res.json().catch(() => null);
                         gateError.textContent = data?.message || "Invalid admin credentials.";
                         gateError.style.display = "flex";

@@ -30,7 +30,7 @@ public class ValidationAndConstantsTests
     {
         Assert.Equal("Pending Power User Approval", RequestStatuses.GetDisplayLabel(RequestStatuses.PendingPowerUser));
         Assert.Equal("Pending HOD Approval", RequestStatuses.GetDisplayLabel(RequestStatuses.PendingHOD));
-        Assert.Equal("Approved", RequestStatuses.GetDisplayLabel(RequestStatuses.Approved));
+        Assert.Equal("Done", RequestStatuses.GetDisplayLabel(RequestStatuses.Approved));
         Assert.Equal("Rejected by Power User", RequestStatuses.GetDisplayLabel(RequestStatuses.RejectedByPowerUser));
         Assert.Equal("Rejected by HOD", RequestStatuses.GetDisplayLabel(RequestStatuses.RejectedByHOD));
     }

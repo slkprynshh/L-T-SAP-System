@@ -28,6 +28,13 @@
                 toggle.setAttribute("aria-expanded", "true");
             }
         });
+
+        const menu = dropdown.querySelector(".nav-dropdown__menu");
+        if (menu) {
+            menu.addEventListener("click", function (event) {
+                event.stopPropagation();
+            });
+        }
     });
 
     function closeAllDropdowns() {

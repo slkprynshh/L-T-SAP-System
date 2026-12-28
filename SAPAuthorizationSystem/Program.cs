@@ -161,9 +161,8 @@ app.UseSession();
 
 app.UseAuthentication();
 #if DEBUG
-// DEV-ONLY: Local multi-user RBAC test identity shim (OFF by default; never compiled in Release).
-if (app.Environment.IsDevelopment() &&
-    app.Configuration.GetValue<bool>("Authentication:EnableDevelopmentHeaderAuth"))
+// DEV-ONLY: Local PS No. switcher cookie/header middleware (never compiled in Release).
+if (app.Environment.IsDevelopment())
 {
     app.UseMiddleware<SAPAuthorizationSystem.Middleware.DevTestIdentityMiddleware>();
 }
@@ -171,6 +170,82 @@ if (app.Environment.IsDevelopment() &&
 app.UseAuthorization();
 
 app.MapRazorPages();
+
+#if DEBUG
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/dev/switch-user", (HttpContext httpContext, string psNo, string? returnUrl) =>
+    {
+        var normalized = (psNo ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(normalized) || normalized.Length > 50)
+        {
+            return Results.BadRequest("Invalid PS No.");
+        }
+
+        httpContext.Response.Cookies.Append(
+            SAPAuthorizationSystem.Middleware.DevTestIdentityMiddleware.TestPsNoCookie,
+            normalized,
+            new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Strict,
+                Secure = httpContext.Request.IsHttps,
+                IsEssential = true,
+                MaxAge = TimeSpan.FromHours(4)
+            });
+
+        var safeReturn = (!string.IsNullOrWhiteSpace(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//"))
+            ? returnUrl
+            : "/Approvals/Index";
+        return Results.Redirect(safeReturn);
+    });
+
+    app.MapPost("/dev/switch-user", async (HttpContext httpContext, IAntiforgery antiforgery) =>
+    {
+        await antiforgery.ValidateRequestAsync(httpContext);
+        var form = await httpContext.Request.ReadFormAsync();
+        var normalized = form["psNo"].ToString().Trim();
+        var returnUrl = form["returnUrl"].ToString();
+
+        if (string.IsNullOrWhiteSpace(normalized) || normalized.Length > 50)
+        {
+            return Results.BadRequest("Invalid PS No.");
+        }
+
+        httpContext.Response.Cookies.Append(
+            SAPAuthorizationSystem.Middleware.DevTestIdentityMiddleware.TestPsNoCookie,
+            normalized,
+            new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = SameSiteMode.Strict,
+                Secure = httpContext.Request.IsHttps,
+                IsEssential = true,
+                MaxAge = TimeSpan.FromHours(4)
+            });
+
+        var safeReturn = (!string.IsNullOrWhiteSpace(returnUrl) && returnUrl.StartsWith("/") && !returnUrl.StartsWith("//"))
+            ? returnUrl
+            : "/Approvals/Index";
+        return Results.Redirect(safeReturn);
+    });
+
+    app.MapPost("/dev/reset-user", async (HttpContext httpContext, IAntiforgery antiforgery) =>
+    {
+        await antiforgery.ValidateRequestAsync(httpContext);
+        httpContext.Response.Cookies.Delete(
+            SAPAuthorizationSystem.Middleware.DevTestIdentityMiddleware.TestPsNoCookie);
+        return Results.Redirect("/Approvals/Index");
+    });
+
+    app.MapGet("/dev/reset-user", (HttpContext httpContext) =>
+    {
+        httpContext.Response.Cookies.Delete(
+            SAPAuthorizationSystem.Middleware.DevTestIdentityMiddleware.TestPsNoCookie);
+        return Results.Redirect("/Approvals/Index");
+    });
+}
+#endif
 
 // Server-side Admin Login modal verification endpoint:
 // Rate-limited (5 req/min), 15-min lockout after 5 consecutive failures, salted PBKDF2 hash, CSRF protection.
@@ -265,6 +340,56 @@ app.MapPost("/Account/LogoutAdmin", async (
     return Results.Ok(new { success = true });
 });
 
+#if DEBUG
+if (app.Environment.IsDevelopment())
+{
+    app.MapPost("/dev/switch-role", async (
+        HttpContext httpContext,
+        IOptions<AdminAuthSettings> adminOptions,
+        PasswordHasher<object> passwordHasher) =>
+    {
+        var payload = await httpContext.Request.ReadFromJsonAsync<DevRoleSwitchPayload>();
+        var psNo = (payload?.PsNo ?? string.Empty).Trim();
+        var password = payload?.Password ?? string.Empty;
+        var role = (payload?.Role ?? "Requester").Trim();
+
+        if (string.IsNullOrWhiteSpace(psNo) || string.IsNullOrWhiteSpace(password))
+        {
+            return Results.BadRequest(new { success = false, message = "User ID / PS No. and Password are required." });
+        }
+
+        if (role is not ("PowerUser" or "Hod" or "Requester"))
+        {
+            return Results.BadRequest(new { success = false, message = "Invalid role requested." });
+        }
+
+        var expectedHash = adminOptions.Value.PasswordHash?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(expectedHash) ||
+            passwordHasher.VerifyHashedPassword(new object(), expectedHash, password) == PasswordVerificationResult.Failed)
+        {
+            return Results.Json(new { success = false, message = "Invalid credentials." }, statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        var cookieOptions = new CookieOptions
+        {
+            HttpOnly = true,
+            SameSite = SameSiteMode.Strict,
+            Secure = httpContext.Request.IsHttps,
+            IsEssential = true,
+            MaxAge = TimeSpan.FromHours(2)
+        };
+
+        httpContext.Response.Cookies.Append(
+            SAPAuthorizationSystem.Middleware.DevTestIdentityMiddleware.TestPsNoCookie, psNo, cookieOptions);
+        httpContext.Response.Cookies.Append(
+            SAPAuthorizationSystem.Middleware.DevTestIdentityMiddleware.TestRoleCookie, role, cookieOptions);
+
+        return Results.Ok(new { success = true, effectivePsNo = psNo, activeRole = role, redirectUrl = "/Approvals/Index" });
+    });
+}
+#endif
+
 app.Run();
 
 internal sealed record AdminLoginPayload(string? AdminId, string? Password, string? Tab);
+internal sealed record DevRoleSwitchPayload(string? PsNo, string? Password, string? Role);

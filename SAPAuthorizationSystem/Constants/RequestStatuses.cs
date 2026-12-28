@@ -21,7 +21,7 @@ public static class RequestStatuses
     {
         PendingPowerUser => "Pending Power User Approval",
         PendingHOD => "Pending HOD Approval",
-        Approved => "Approved",
+        Approved => "Done",
         RejectedByPowerUser => "Rejected by Power User",
         RejectedByHOD => "Rejected by HOD",
         _ => status

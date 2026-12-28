@@ -313,6 +313,24 @@ body {
     display: block;
 }
 
+.nav-dropdown__menu--end {
+    left: auto;
+    right: 0;
+    max-width: min(300px, calc(100vw - 24px));
+}
+
+.nav-user-trigger {
+    gap: 8px;
+    padding: 5px 12px;
+    text-align: left;
+}
+
+.nav-dropdown.is-open .nav-user-trigger {
+    background-color: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.38);
+    color: #ffffff;
+}
+
 .nav-dropdown__menu a {
     display: block;
     padding: 8px 12px;
