@@ -39,16 +39,19 @@ public class AttachmentService : IAttachmentService
     private readonly ApplicationDbContext _context;
     private readonly AttachmentSettings _settings;
     private readonly string _storageRootFullPath;
+    private readonly IFileAntivirusScanner _antivirusScanner;
     private readonly ILogger<AttachmentService> _logger;
 
     public AttachmentService(
         ApplicationDbContext context,
         IOptions<AttachmentSettings> settings,
         IWebHostEnvironment environment,
+        IFileAntivirusScanner antivirusScanner,
         ILogger<AttachmentService> logger)
     {
         _context = context;
         _settings = settings.Value;
+        _antivirusScanner = antivirusScanner;
         _logger = logger;
 
         var configuredPath = string.IsNullOrWhiteSpace(_settings.StoragePath)
@@ -121,14 +124,24 @@ public class AttachmentService : IAttachmentService
 
     public async Task<SavedAttachmentInfo> SaveToPrivateStorageAsync(IFormFile file, CancellationToken cancellationToken = default)
     {
-        Directory.CreateDirectory(_storageRootFullPath);
-
         var originalFileName = Path.GetFileName(file.FileName);
         if (originalFileName.Length > 260)
         {
             var extKeep = Path.GetExtension(originalFileName);
             originalFileName = originalFileName[..(260 - extKeep.Length)] + extKeep;
         }
+
+        // Antivirus scan hook before persisting any uploaded file to storage
+        await using (var scanStream = file.OpenReadStream())
+        {
+            var scanResult = await _antivirusScanner.ScanAsync(scanStream, originalFileName, cancellationToken);
+            if (!scanResult.IsClean)
+            {
+                throw new InvalidOperationException(scanResult.ErrorMessage ?? "Uploaded file failed security scanning.");
+            }
+        }
+
+        Directory.CreateDirectory(_storageRootFullPath);
 
         var extension = Path.GetExtension(originalFileName).ToLowerInvariant();
         var storedFileName = $"{Guid.NewGuid():N}{extension}";

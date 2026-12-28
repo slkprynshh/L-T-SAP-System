@@ -99,49 +99,25 @@ public class RequestService : IRequestService
             return ServiceResult<int>.Fail("The selected process does not belong to the selected SAP module.", "Input.ProcessID");
         }
 
-        // Approver resolution: use employee-confirmed selection if active in Employee table, otherwise auto-assign
-        ApproverViewModel? powerUserApprover = null;
-        if (!string.IsNullOrWhiteSpace(input.SelectedPowerUserPsNo))
+        // Authoritative server-side approver resolution ONLY (never trust client-supplied approver IDs)
+        var powerUserResult = await _masterDataService.GetPowerUserByProcessAsync(input.ProcessID!.Value, cancellationToken);
+        if (!powerUserResult.Success || powerUserResult.Approver is null)
         {
-            var selectedPu = input.SelectedPowerUserPsNo.Trim();
-            powerUserApprover = await _context.Employees
-                .AsNoTracking()
-                .Where(e => e.PsNo == selectedPu && e.IsActive)
-                .Select(e => new ApproverViewModel { PsNo = e.PsNo, Name = e.Name })
-                .SingleOrDefaultAsync(cancellationToken);
+            _logger.LogWarning("Fail-closed: no active Power User configured for ProcessID {ProcessId} (requester PsNo {PsNo}).", input.ProcessID!.Value, employee.PsNo);
+            return ServiceResult<int>.Fail(powerUserResult.ErrorMessage ?? "No active Power User is configured for the selected process.", "Input.ProcessID");
         }
-        if (powerUserApprover is null)
-        {
-            var powerUserResult = await _masterDataService.GetPowerUserByProcessAsync(input.ProcessID!.Value, cancellationToken);
-            if (!powerUserResult.Success || powerUserResult.Approver is null)
-            {
-                return ServiceResult<int>.Fail(powerUserResult.ErrorMessage ?? "No active Power User is configured for the selected process.", "Input.ProcessID");
-            }
-            powerUserApprover = powerUserResult.Approver;
-        }
+        var powerUserApprover = powerUserResult.Approver;
 
-        ApproverViewModel? hodApprover = null;
-        if (!string.IsNullOrWhiteSpace(input.SelectedHODPsNo))
+        var hodResult = await _masterDataService.GetHODByOrganizationAsync(
+            input.CompanyID!.Value,
+            employee.DepartmentID,
+            cancellationToken);
+        if (!hodResult.Success || hodResult.Approver is null)
         {
-            var selectedHod = input.SelectedHODPsNo.Trim();
-            hodApprover = await _context.Employees
-                .AsNoTracking()
-                .Where(e => e.PsNo == selectedHod && e.IsActive)
-                .Select(e => new ApproverViewModel { PsNo = e.PsNo, Name = e.Name })
-                .SingleOrDefaultAsync(cancellationToken);
+            _logger.LogWarning("Fail-closed: no active HOD configured for CompanyID {CompanyId}, DepartmentID {DepartmentId} (requester PsNo {PsNo}).", input.CompanyID!.Value, employee.DepartmentID, employee.PsNo);
+            return ServiceResult<int>.Fail(hodResult.ErrorMessage ?? "No active HOD is configured for the selected organization.", "Input.CompanyID");
         }
-        if (hodApprover is null)
-        {
-            var hodResult = await _masterDataService.GetHODByOrganizationAsync(
-                input.CompanyID!.Value,
-                employee.DepartmentID,
-                cancellationToken);
-            if (!hodResult.Success || hodResult.Approver is null)
-            {
-                return ServiceResult<int>.Fail(hodResult.ErrorMessage ?? "No active HOD is configured for the selected organization.", "Input.CompanyID");
-            }
-            hodApprover = hodResult.Approver;
-        }
+        var hodApprover = hodResult.Approver;
 
         // Validate optional attachment before saving anything
         var attachmentValidation = _attachmentService.ValidateAttachment(input.Attachment);

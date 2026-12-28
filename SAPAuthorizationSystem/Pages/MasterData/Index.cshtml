@@ -1,5 +1,6 @@
 @page
 @model SAPAuthorizationSystem.Pages.MasterData.IndexModel
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     ViewData["Title"] = "Master Data";
     var entityType = Model.ActiveEntityType;
@@ -11,6 +12,7 @@
         "HOD" => "HOD Assignment",
         _ => "Company"
     };
+    var csrfToken = Antiforgery.GetAndStoreTokens(HttpContext).RequestToken;
 }
 
 <div class="page-header">
@@ -19,34 +21,24 @@
             <h1 class="page-header__title">Master Data Overview</h1>
         </div>
     </div>
-    @if (Model.IsAdminModeActive)
+    @if (Model.IsTabUnlocked)
     {
-        <button type="button" class="btn btn-primary btn-sm" id="addAdminRecordBtn">+ Add New</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-primary btn-sm" id="addAdminRecordBtn">+ Add New</button>
+            <form method="post" asp-page-handler="LockTab" style="display:inline;">
+                <input type="hidden" name="returnTab" value="@Model.Tab" />
+                <button type="submit" class="btn btn-outline btn-sm">Lock</button>
+            </form>
+        </div>
     }
 </div>
 
-<!-- Single set of tabs; Admin button toggles Admin Mode ON/OFF directly on the active tab -->
 <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
-    <a asp-page="/MasterData/Index" asp-route-Tab="companies" asp-route-AdminMode="@Model.AdminMode" class="btn btn-sm @(Model.Tab == "companies" ? "btn-primary" : "btn-outline")">Companies</a>
-    <a asp-page="/MasterData/Index" asp-route-Tab="modules" asp-route-AdminMode="@Model.AdminMode" class="btn btn-sm @(Model.Tab == "modules" ? "btn-primary" : "btn-outline")">SAP Modules</a>
-    <a asp-page="/MasterData/Index" asp-route-Tab="processes" asp-route-AdminMode="@Model.AdminMode" class="btn btn-sm @(Model.Tab == "processes" ? "btn-primary" : "btn-outline")">Processes</a>
-    <a asp-page="/MasterData/Index" asp-route-Tab="powerusers" asp-route-AdminMode="@Model.AdminMode" class="btn btn-sm @(Model.Tab == "powerusers" ? "btn-primary" : "btn-outline")">Power User Assignments</a>
-    <a asp-page="/MasterData/Index" asp-route-Tab="hods" asp-route-AdminMode="@Model.AdminMode" class="btn btn-sm @(Model.Tab == "hods" ? "btn-primary" : "btn-outline")">HOD Assignments</a>
-    @if (Model.IsAdmin)
-    {
-        <a asp-page="/MasterData/Index"
-           asp-route-Tab="@Model.Tab"
-           asp-route-AdminMode="@(!Model.AdminMode)"
-           title="Admin Controls (Toggle Edit Mode)"
-           class="btn btn-sm @(Model.IsAdminModeActive ? "btn-primary" : "btn-outline")"
-           style="display:inline-flex;align-items:center;gap:6px;">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M12 2l8 4v6c0 5-3.5 9.5-8 10-4.5-.5-8-5-8-10V6l8-4z"></path>
-                <path d="M9 12l2 2 4-4"></path>
-            </svg>
-            <span>Admin</span>
-        </a>
-    }
+    <a asp-page="/MasterData/Index" asp-route-Tab="companies" class="btn btn-sm @(Model.Tab == "companies" ? "btn-primary" : "btn-outline")">Companies</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="modules" class="btn btn-sm @(Model.Tab == "modules" ? "btn-primary" : "btn-outline")">SAP Modules</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="processes" class="btn btn-sm @(Model.Tab == "processes" ? "btn-primary" : "btn-outline")">Processes</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="powerusers" class="btn btn-sm @(Model.Tab == "powerusers" ? "btn-primary" : "btn-outline")">Power User Assignments</a>
+    <a asp-page="/MasterData/Index" asp-route-Tab="hods" class="btn btn-sm @(Model.Tab == "hods" ? "btn-primary" : "btn-outline")">HOD Assignments</a>
 </div>
 
 <div class="data-table-wrap">
@@ -74,10 +66,21 @@
                     <th>Company Code</th><th>Company Name</th>
                 }
                 <th>Status</th>
-                @if (Model.IsAdminModeActive)
-                {
-                    <th style="width:170px;text-align:right;">Actions</th>
-                }
+                <th style="width:@(Model.IsTabUnlocked ? "190px" : "60px");text-align:right;">
+                    @if (!Model.IsTabUnlocked)
+                    {
+                        <button type="button"
+                                class="btn btn-outline btn-sm"
+                                id="openTabAdminGateBtn"
+                                title="Admin Actions"
+                                aria-label="Admin Actions"
+                                style="height:26px;width:28px;padding:0;font-size:16px;font-weight:700;line-height:1;">+</button>
+                    }
+                    else
+                    {
+                        <span>Actions</span>
+                    }
+                </th>
             </tr>
         </thead>
         <tbody>
@@ -91,9 +94,9 @@
                         <td>@r.Col3</td>
                     }
                     <td><span class="status-badge @(r.IsActive ? "status-approved" : "status-rejected")">@(r.IsActive ? "Active" : "Inactive")</span></td>
-                    @if (Model.IsAdminModeActive)
-                    {
-                        <td style="text-align:right;">
+                    <td style="text-align:right;">
+                        @if (Model.IsTabUnlocked)
+                        {
                             <div style="display:inline-flex;gap:6px;">
                                 <button type="button"
                                         class="btn btn-outline btn-sm"
@@ -110,7 +113,7 @@
                                 </button>
                                 @if (r.IsActive)
                                 {
-                                    <form method="post" asp-page-handler="DeleteRecord" style="display:inline;" onsubmit="return confirm('Deactivate this item? It will remain saved in the database and can be restored anytime.');">
+                                    <form method="post" asp-page-handler="DeleteRecord" style="display:inline;" onsubmit="return confirm('Confirm delete? This record will remain preserved in the database and can be restored anytime.');">
                                         <input type="hidden" name="returnTab" value="@Model.Tab" />
                                         <input type="hidden" name="id" value="@r.Id" />
                                         <button type="submit" class="btn btn-danger btn-sm">Delete</button>
@@ -125,15 +128,41 @@
                                     </form>
                                 }
                             </div>
-                        </td>
-                    }
+                        }
+                    </td>
                 </tr>
             }
         </tbody>
     </table>
 </div>
 
-@if (Model.IsAdminModeActive)
+<!-- Inline Tab-Scoped Admin Credential Gate Modal -->
+<div class="modal-backdrop" id="tabAdminGateModal" role="dialog" aria-modal="true" aria-labelledby="tabAdminGateTitle">
+    <div class="modal-dialog" style="max-width:400px;">
+        <h3 id="tabAdminGateTitle">Admin Actions &ndash; @entityLabel</h3>
+        <p style="margin-bottom:14px;">Enter admin credentials to unlock Add, Edit, and Delete controls for this tab only.</p>
+
+        <div class="alert alert-danger" id="tabAdminError" role="alert" style="display:none;margin-bottom:12px;"></div>
+
+        <form id="tabAdminGateForm" autocomplete="off">
+            <input type="hidden" id="tabAdminCsrf" value="@csrfToken" />
+            <div style="margin-bottom:12px;">
+                <label class="form-label" for="tabAdminId">Admin ID / Username <span class="required-star">*</span></label>
+                <input type="text" id="tabAdminId" class="form-control" required placeholder="Enter Admin ID" />
+            </div>
+            <div style="margin-bottom:16px;">
+                <label class="form-label" for="tabAdminPassword">Password <span class="required-star">*</span></label>
+                <input type="password" id="tabAdminPassword" class="form-control" required placeholder="Enter Password" />
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" id="tabAdminCancelBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="tabAdminSubmitBtn">Unlock</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.IsTabUnlocked)
 {
     <div class="modal-backdrop" id="adminRecordModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
         <div class="modal-dialog">
@@ -217,8 +246,70 @@
 }
 
 @section Scripts {
-    <script>
+    <script nonce="@HttpContext.Items["CspNonce"]">
         (function () {
+            const activeTab = "@Model.Tab";
+
+            // Per-tab '+' Admin Gate Modal
+            const gateBtn = document.getElementById("openTabAdminGateBtn");
+            const gateModal = document.getElementById("tabAdminGateModal");
+            const gateForm = document.getElementById("tabAdminGateForm");
+            const gateCancel = document.getElementById("tabAdminCancelBtn");
+            const gateError = document.getElementById("tabAdminError");
+            const gateId = document.getElementById("tabAdminId");
+            const gatePw = document.getElementById("tabAdminPassword");
+            const gateCsrf = document.getElementById("tabAdminCsrf");
+            const gateSubmit = document.getElementById("tabAdminSubmitBtn");
+
+            if (gateBtn && gateModal && gateForm) {
+                gateBtn.addEventListener("click", function () {
+                    gateError.style.display = "none";
+                    gateForm.reset();
+                    gateModal.classList.add("is-open");
+                    setTimeout(() => gateId.focus(), 50);
+                });
+                gateCancel.addEventListener("click", function () {
+                    gateModal.classList.remove("is-open");
+                });
+                gateForm.addEventListener("submit", async function (e) {
+                    e.preventDefault();
+                    gateError.style.display = "none";
+                    gateSubmit.disabled = true;
+                    gateSubmit.textContent = "Verifying...";
+
+                    try {
+                        const res = await fetch("/Account/VerifyAdmin", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "RequestVerificationToken": gateCsrf.value
+                            },
+                            body: JSON.stringify({
+                                adminId: gateId.value.trim(),
+                                password: gatePw.value,
+                                tab: activeTab
+                            })
+                        });
+
+                        if (res.ok) {
+                            window.location.href = `/MasterData/Index?Tab=${encodeURIComponent(activeTab)}`;
+                            return;
+                        }
+
+                        const data = await res.json().catch(() => null);
+                        gateError.textContent = data?.message || "Invalid admin credentials.";
+                        gateError.style.display = "flex";
+                    } catch {
+                        gateError.textContent = "Unable to verify credentials. Please try again.";
+                        gateError.style.display = "flex";
+                    } finally {
+                        gateSubmit.disabled = false;
+                        gateSubmit.textContent = "Unlock";
+                    }
+                });
+            }
+
+            // Inline CRUD modal (only rendered when current tab is unlocked)
             const modal = document.getElementById("adminRecordModal");
             if (!modal) return;
 

@@ -29,7 +29,15 @@ public class AdminAuthorizationHandler : AuthorizationHandler<AdminRequirement>
             return;
         }
 
-        // 1. Optional enterprise AD / Entra ID security group check (configured in appsettings.json)
+        // 1. Server-side Shakti Admin Modal session flag
+        if (context.Resource is HttpContext httpContext &&
+            string.Equals(httpContext.Session.GetString("ShaktiAdminAuthenticated"), "true", StringComparison.Ordinal))
+        {
+            context.Succeed(requirement);
+            return;
+        }
+
+        // 2. Optional enterprise AD / Entra ID security group check (configured in appsettings.json)
         var adminGroup = _configuration["Authorization:AdminGroup"];
         if (!string.IsNullOrWhiteSpace(adminGroup) && context.User.IsInRole(adminGroup))
         {
@@ -37,7 +45,7 @@ public class AdminAuthorizationHandler : AuthorizationHandler<AdminRequirement>
             return;
         }
 
-        // 2. Database-driven Employee.IsAdmin check
+        // 3. Database-driven Employee.IsAdmin check
         var employee = await _employeeService.ResolveAuthenticatedEmployeeAsync(context.User);
         if (employee?.IsAdmin == true)
         {

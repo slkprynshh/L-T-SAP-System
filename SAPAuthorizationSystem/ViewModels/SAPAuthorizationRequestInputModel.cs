@@ -26,14 +26,6 @@ public class SAPAuthorizationRequestInputModel
     [Range(1, int.MaxValue, ErrorMessage = "Please select a valid process.")]
     public int? ProcessID { get; set; }
 
-    [Display(Name = "Selected Power User PS No")]
-    [StringLength(50)]
-    public string? SelectedPowerUserPsNo { get; set; }
-
-    [Display(Name = "Selected HOD PS No")]
-    [StringLength(50)]
-    public string? SelectedHODPsNo { get; set; }
-
     [Display(Name = "Plant")]
     [StringLength(250, ErrorMessage = "Plant cannot exceed 250 characters.")]
     public string? Plant { get; set; }

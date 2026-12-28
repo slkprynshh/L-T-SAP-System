@@ -1,7 +1,7 @@
 @page "{id:int}"
 @model SAPAuthorizationSystem.Pages.Approvals.ReviewModel
 @{
-    ViewData["Title"] = $"Review Request #{Model.Details?.RequestID}";
+    ViewData["Title"] = $"Review Request {Model.Details?.RequestID}";
     var d = Model.Details!;
     var roleDisplay = d.ActiveApproverRole == ApproverRoles.PowerUser ? "Power User" : "HOD";
 }
@@ -13,7 +13,7 @@
 <div class="page-header">
     <div class="page-header__title-wrap">
         <div>
-            <h1 class="page-header__title">Review Request #@d.RequestID</h1>
+            <h1 class="page-header__title">Review Request @d.RequestID</h1>
             <p class="page-header__subtitle">
                 @(d.CanApproveOrReject ? $"Acting as assigned {roleDisplay}" : "Read-only view (no pending action available for your account)")
             </p>
@@ -120,7 +120,7 @@
 }
 
 @section Scripts {
-    <script>
+    <script nonce="@HttpContext.Items["CspNonce"]">
         (function () {
             const comments = document.getElementById("reviewComments");
             const counter = document.getElementById("reviewCommentsCounter");

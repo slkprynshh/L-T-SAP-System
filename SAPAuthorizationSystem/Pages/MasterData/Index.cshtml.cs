@@ -27,11 +27,9 @@ public class IndexModel : PageModel
     }
 
     [BindProperty(SupportsGet = true)] public string Tab { get; set; } = "companies";
-    [BindProperty(SupportsGet = true)] public bool AdminMode { get; set; }
     [BindProperty] public AdminRecordInput Input { get; set; } = new();
 
-    public bool IsAdmin { get; private set; }
-    public bool IsAdminModeActive => IsAdmin && AdminMode;
+    public bool IsTabUnlocked { get; private set; }
     public string ActiveEntityType => Tab?.Trim().ToLowerInvariant() switch
     {
         "modules" => "Module",
@@ -52,31 +50,41 @@ public class IndexModel : PageModel
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         var employee = await _employeeService.ResolveAuthenticatedEmployeeAsync(User, cancellationToken);
-        if (employee is null || !employee.IsAdmin)
+        if (employee is null)
         {
             return Forbid();
         }
 
-        IsAdmin = employee.IsAdmin;
         Tab = NormalizeTab(Tab);
+
+        // Strict tab isolation: if user switched tabs, automatically lock the previous tab's admin state
+        var unlockedTab = HttpContext.Session.GetString("ShaktiAdminUnlockedTab");
+        if (!string.IsNullOrEmpty(unlockedTab) && !string.Equals(unlockedTab, Tab, StringComparison.OrdinalIgnoreCase))
+        {
+            HttpContext.Session.Remove("ShaktiAdminUnlockedTab");
+            unlockedTab = null;
+        }
+
+        IsTabUnlocked = string.Equals(unlockedTab, Tab, StringComparison.OrdinalIgnoreCase);
+
         await LoadRecordsAsync(cancellationToken);
-        if (IsAdminModeActive)
+        if (IsTabUnlocked)
         {
             await LoadAdminDropdownsAsync(cancellationToken);
         }
+
         return Page();
     }
 
     public async Task<IActionResult> OnPostSaveRecordAsync(CancellationToken cancellationToken)
     {
-        var employee = await _employeeService.ResolveAuthenticatedEmployeeAsync(User, cancellationToken);
-        if (employee is null || !employee.IsAdmin)
+        var tab = NormalizeTab(Input.ReturnTab);
+        if (!IsTabAuthorized(tab))
         {
-            _logger.LogWarning("Unauthorized Admin save attempt.");
+            _logger.LogWarning("Unauthorized tab-scoped save attempt for tab {Tab}.", tab);
             return Forbid();
         }
 
-        var tab = NormalizeTab(Input.ReturnTab);
         var entityType = tab switch
         {
             "modules" => "Module",
@@ -213,26 +221,24 @@ public class IndexModel : PageModel
         }
         catch (DbUpdateException ex)
         {
-            _logger.LogError(ex, "Database error saving Admin master record ({EntityType}).", entityType);
+            _logger.LogError(ex, "Database error saving master record ({EntityType}).", entityType);
             TempData["ErrorMessage"] = "Unable to save record. Please check for duplicate codes or conflicting active assignments.";
         }
 
-        return RedirectToPage(new { Tab = tab, AdminMode = true });
+        return RedirectToPage(new { Tab = tab });
     }
 
     public async Task<IActionResult> OnPostDeleteRecordAsync(string returnTab, int id, CancellationToken cancellationToken)
     {
-        var employee = await _employeeService.ResolveAuthenticatedEmployeeAsync(User, cancellationToken);
-        if (employee is null || !employee.IsAdmin)
+        var tab = NormalizeTab(returnTab);
+        if (!IsTabAuthorized(tab))
         {
-            _logger.LogWarning("Unauthorized Admin delete attempt.");
+            _logger.LogWarning("Unauthorized tab-scoped delete attempt for tab {Tab}.", tab);
             return Forbid();
         }
 
-        var tab = NormalizeTab(returnTab);
         try
         {
-            // Soft delete: mark IsActive = false so data stays preserved in SQL Server and can be restored anytime
             switch (tab)
             {
                 case "modules":
@@ -261,23 +267,22 @@ public class IndexModel : PageModel
         }
         catch (DbUpdateException ex)
         {
-            _logger.LogError(ex, "Unable to deactivate Admin master record ({Tab}, ID {Id}).", tab, id);
+            _logger.LogError(ex, "Unable to deactivate master record ({Tab}, ID {Id}).", tab, id);
             TempData["ErrorMessage"] = "Unable to deactivate this item. Please try again.";
         }
 
-        return RedirectToPage(new { Tab = tab, AdminMode = true });
+        return RedirectToPage(new { Tab = tab });
     }
 
     public async Task<IActionResult> OnPostRestoreRecordAsync(string returnTab, int id, CancellationToken cancellationToken)
     {
-        var employee = await _employeeService.ResolveAuthenticatedEmployeeAsync(User, cancellationToken);
-        if (employee is null || !employee.IsAdmin)
+        var tab = NormalizeTab(returnTab);
+        if (!IsTabAuthorized(tab))
         {
-            _logger.LogWarning("Unauthorized Admin restore attempt.");
+            _logger.LogWarning("Unauthorized tab-scoped restore attempt for tab {Tab}.", tab);
             return Forbid();
         }
 
-        var tab = NormalizeTab(returnTab);
         try
         {
             switch (tab)
@@ -308,12 +313,21 @@ public class IndexModel : PageModel
         }
         catch (DbUpdateException ex)
         {
-            _logger.LogError(ex, "Unable to restore Admin master record ({Tab}, ID {Id}).", tab, id);
+            _logger.LogError(ex, "Unable to restore master record ({Tab}, ID {Id}).", tab, id);
             TempData["ErrorMessage"] = "Unable to restore this item because another active assignment already exists.";
         }
 
-        return RedirectToPage(new { Tab = tab, AdminMode = true });
+        return RedirectToPage(new { Tab = tab });
     }
+
+    public IActionResult OnPostLockTab(string returnTab)
+    {
+        HttpContext.Session.Remove("ShaktiAdminUnlockedTab");
+        return RedirectToPage(new { Tab = NormalizeTab(returnTab) });
+    }
+
+    private bool IsTabAuthorized(string tab) =>
+        string.Equals(HttpContext.Session.GetString("ShaktiAdminUnlockedTab"), tab, StringComparison.OrdinalIgnoreCase);
 
     private async Task LoadRecordsAsync(CancellationToken cancellationToken)
     {

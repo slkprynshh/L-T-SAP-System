@@ -174,7 +174,12 @@ public class ValidationAndConstantsTests
         });
 
         var env = new FakeHostEnvironment(root, webRoot);
-        return new AttachmentService(dbContext, settings, env, NullLogger<AttachmentService>.Instance);
+        return new AttachmentService(
+            dbContext,
+            settings,
+            env,
+            new DevelopmentNoOpAntivirusScanner(NullLogger<DevelopmentNoOpAntivirusScanner>.Instance),
+            NullLogger<AttachmentService>.Instance);
     }
 
     private sealed class FakeHostEnvironment : IWebHostEnvironment

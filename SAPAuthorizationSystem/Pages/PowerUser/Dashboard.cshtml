@@ -76,7 +76,7 @@
                            asp-route-PageNumber="@Model.Requests.PageNumber"
                            class="request-queue__link @(Model.SelectedId == item.RequestID ? "is-selected" : "")">
                             <div class="request-queue__top">
-                                <span class="request-queue__id">#@item.RequestID &middot; @item.EmployeeName</span>
+                                <span class="request-queue__id">@item.RequestID &middot; @item.EmployeeName</span>
                                 <span class="@RequestStatuses.GetBadgeCssClass(item.RequestStatus)">@(item.RequestStatus == RequestStatuses.PendingPowerUser ? "Pending" : RequestStatuses.GetDisplayLabel(item.RequestStatus))</span>
                             </div>
                             <div class="request-queue__meta">
@@ -114,7 +114,7 @@
         {
             var d = Model.SelectedDetails;
             <div class="panel-header">
-                <h2 class="panel-header__title">Request #@d.RequestID &ndash; @d.RequestTypeName</h2>
+                <h2 class="panel-header__title">Request @d.RequestID &ndash; @d.RequestTypeName</h2>
                 <span class="@RequestStatuses.GetBadgeCssClass(d.RequestStatus)">@RequestStatuses.GetDisplayLabel(d.RequestStatus)</span>
             </div>
 
