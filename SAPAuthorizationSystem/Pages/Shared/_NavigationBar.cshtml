@@ -150,16 +150,9 @@
                         <details style="margin-bottom:8px;border:1px solid #d5e0ed;border-radius:6px;padding:6px 8px;background:#f8fbff;">
                             <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#092453;">Power User</summary>
                             <div style="margin-top:8px;">
-                                <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px;cursor:pointer;">
-                                    <input type="checkbox" id="devCheckPowerUser" />
-                                    <span>Act as Power User</span>
-                                </label>
-                                <div id="devPanelPowerUser" style="display:none;">
-                                    <div class="alert alert-danger" id="devErrPowerUser" style="display:none;padding:6px 8px;font-size:11.5px;margin-bottom:6px;"></div>
-                                    <input type="text" id="devPsPowerUser" class="form-control" value="20010001" placeholder="Power User PS No." style="height:28px;font-size:12px;margin-bottom:6px;" />
-                                    <input type="password" id="devPwPowerUser" class="form-control" placeholder="Password" style="height:28px;font-size:12px;margin-bottom:6px;" />
-                                    <button type="button" class="btn btn-primary btn-sm" data-dev-role-btn="PowerUser" data-csrf="@devCsrf" style="width:100%;height:28px;font-size:12px;">Verify &amp; Switch</button>
-                                </div>
+                                <input type="text" id="devPsPowerUser" class="form-control" value="20010001" placeholder="Power User PS No." style="height:28px;font-size:12px;margin-bottom:6px;" />
+                                <input type="password" id="devPwPowerUser" class="form-control" placeholder="Password" style="height:28px;font-size:12px;margin-bottom:6px;" />
+                                <button type="button" class="btn btn-primary btn-sm" data-dev-role-btn="PowerUser" data-csrf="@devCsrf" style="width:100%;height:28px;font-size:12px;">Verify &amp; Switch</button>
                             </div>
                         </details>
 
@@ -167,16 +160,9 @@
                         <details style="margin-bottom:8px;border:1px solid #d5e0ed;border-radius:6px;padding:6px 8px;background:#f8fbff;">
                             <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#092453;">HOD</summary>
                             <div style="margin-top:8px;">
-                                <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px;cursor:pointer;">
-                                    <input type="checkbox" id="devCheckHod" />
-                                    <span>Act as HOD</span>
-                                </label>
-                                <div id="devPanelHod" style="display:none;">
-                                    <div class="alert alert-danger" id="devErrHod" style="display:none;padding:6px 8px;font-size:11.5px;margin-bottom:6px;"></div>
-                                    <input type="text" id="devPsHod" class="form-control" value="20020001" placeholder="HOD PS No." style="height:28px;font-size:12px;margin-bottom:6px;" />
-                                    <input type="password" id="devPwHod" class="form-control" placeholder="Password" style="height:28px;font-size:12px;margin-bottom:6px;" />
-                                    <button type="button" class="btn btn-primary btn-sm" data-dev-role-btn="Hod" data-csrf="@devCsrf" style="width:100%;height:28px;font-size:12px;">Verify &amp; Switch</button>
-                                </div>
+                                <input type="text" id="devPsHod" class="form-control" value="20020001" placeholder="HOD PS No." style="height:28px;font-size:12px;margin-bottom:6px;" />
+                                <input type="password" id="devPwHod" class="form-control" placeholder="Password" style="height:28px;font-size:12px;margin-bottom:6px;" />
+                                <button type="button" class="btn btn-primary btn-sm" data-dev-role-btn="Hod" data-csrf="@devCsrf" style="width:100%;height:28px;font-size:12px;">Verify &amp; Switch</button>
                             </div>
                         </details>
 
@@ -200,21 +186,12 @@
 
                 <script nonce="@Context.Items["CspNonce"]">
                     (function () {
-                        const puCheck = document.getElementById("devCheckPowerUser");
-                        const puPanel = document.getElementById("devPanelPowerUser");
-                        const hodCheck = document.getElementById("devCheckHod");
-                        const hodPanel = document.getElementById("devPanelHod");
-                        if (puCheck && puPanel) puCheck.addEventListener("change", () => { puPanel.style.display = puCheck.checked ? "block" : "none"; });
-                        if (hodCheck && hodPanel) hodCheck.addEventListener("change", () => { hodPanel.style.display = hodCheck.checked ? "block" : "none"; });
-
                         document.querySelectorAll("[data-dev-role-btn]").forEach(btn => {
                             btn.addEventListener("click", async () => {
                                 const role = btn.getAttribute("data-dev-role-btn");
                                 const isPu = role === "PowerUser";
                                 const psEl = document.getElementById(isPu ? "devPsPowerUser" : "devPsHod");
                                 const pwEl = document.getElementById(isPu ? "devPwPowerUser" : "devPwHod");
-                                const errEl = document.getElementById(isPu ? "devErrPowerUser" : "devErrHod");
-                                errEl.style.display = "none";
 
                                 const res = await fetch("/dev/switch-role", {
                                     method: "POST",
@@ -231,8 +208,7 @@
                                     return;
                                 }
                                 const errData = await res.json().catch(() => null);
-                                errEl.textContent = errData?.message || "Invalid credentials.";
-                                errEl.style.display = "flex";
+                                alert(errData?.message || "Invalid credentials.");
                             });
                         });
                     })();

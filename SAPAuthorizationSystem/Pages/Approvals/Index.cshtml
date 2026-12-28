@@ -20,7 +20,7 @@
     <a asp-page="/Approvals/Index" asp-route-Status="Pending" class="btn btn-sm @(Model.Status == "Pending" ? "btn-primary" : "btn-outline")">Pending Action</a>
     <a asp-page="/Approvals/Index" asp-route-Status="Approved" class="btn btn-sm @(Model.Status == "Approved" ? "btn-primary" : "btn-outline")">Approved</a>
     <a asp-page="/Approvals/Index" asp-route-Status="Rejected" class="btn btn-sm @(Model.Status == "Rejected" ? "btn-primary" : "btn-outline")">Rejected</a>
-    <a asp-page="/Approvals/Index" asp-route-Status="" class="btn btn-sm @(string.IsNullOrEmpty(Model.Status) ? "btn-primary" : "btn-outline")">All Assigned</a>
+    <a asp-page="/Approvals/Index" asp-route-Status="All" class="btn btn-sm @(Model.Status == "All" || string.IsNullOrEmpty(Model.Status) ? "btn-primary" : "btn-outline")">All Assigned</a>
 </div>
 
 <form method="get" class="filter-bar">

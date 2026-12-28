@@ -292,7 +292,7 @@
                         });
 
                         if (res.ok) {
-                            window.location.href = `/MasterData/Index?Tab=${encodeURIComponent(activeTab)}`;
+                            window.location.href = `/MasterData/Index?Tab=${encodeURIComponent(activeTab)}&openAdd=true`;
                             return;
                         }
 
@@ -372,6 +372,12 @@
 
             if (closeBtn) closeBtn.addEventListener("click", closeModal);
             document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+            // Immediately proceed with Add form after unlocking via the '+' gate
+            const params = new URLSearchParams(window.location.search);
+            if (params.get("openAdd") === "true" && addBtn) {
+                addBtn.click();
+            }
         })();
     </script>
 }

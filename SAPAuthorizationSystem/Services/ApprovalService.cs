@@ -45,7 +45,7 @@ public class ApprovalService : IApprovalService
                 r.PowerUserPsNo == approverPsNo ||
                 (r.HODPsNo == approverPsNo && r.RequestStatus != RequestStatuses.PendingPowerUser && r.RequestStatus != RequestStatuses.RejectedByPowerUser));
 
-        if (!string.IsNullOrWhiteSpace(statusFilter))
+        if (!string.IsNullOrWhiteSpace(statusFilter) && !string.Equals(statusFilter, "All", StringComparison.OrdinalIgnoreCase))
         {
             query = statusFilter switch
             {
