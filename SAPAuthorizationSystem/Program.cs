@@ -150,7 +150,7 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-XSS-Protection"] = "0";
     context.Response.Headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()";
     context.Response.Headers["Content-Security-Policy"] =
-        $"default-src 'self'; img-src 'self' data:; style-src 'self' 'nonce-{nonce}' 'unsafe-inline'; script-src 'self' 'nonce-{nonce}'; font-src 'self'; frame-ancestors 'self'; form-action 'self';";
+        $"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-{nonce}'; font-src 'self'; frame-ancestors 'self'; form-action 'self';";
     await next();
 });
 

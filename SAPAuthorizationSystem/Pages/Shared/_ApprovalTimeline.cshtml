@@ -53,9 +53,17 @@
                     <span class="timeline-step__title">@stage.StageName</span>
                     <span class="timeline-step__status">@stateLabel</span>
                 </div>
+                @{
+                    var hideApproverPsNo = ViewData["HideApproverPsNo"] as bool? == true;
+                    var isApproverStage = stage.StageName.Contains("Power User", StringComparison.OrdinalIgnoreCase)
+                                       || stage.StageName.Contains("HOD", StringComparison.OrdinalIgnoreCase);
+                }
                 <div class="timeline-step__person">
                     <strong>@stage.AssignedName</strong>
-                    <span>(PS No: @stage.AssignedPsNo)</span>
+                    @if (!hideApproverPsNo || !isApproverStage)
+                    {
+                        <span>(PS No: @stage.AssignedPsNo)</span>
+                    }
                 </div>
                 @if (stage.ActionDate.HasValue)
                 {

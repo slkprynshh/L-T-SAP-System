@@ -79,8 +79,8 @@ else
                         <td>@item.CompanyName</td>
                         <td>@item.ModuleName</td>
                         <td>@item.ProcessName</td>
-                        <td>@item.PowerUserName <div style="font-size:11px;color:var(--lt-muted);">@item.PowerUserPsNo</div></td>
-                        <td>@item.HODName <div style="font-size:11px;color:var(--lt-muted);">@item.HODPsNo</div></td>
+                        <td>@item.PowerUserName</td>
+                        <td>@item.HODName</td>
                         <td>@item.CreatedDate.ToLocalTime().ToString("dd MMM yyyy")</td>
                         <td><span class="@RequestStatuses.GetBadgeCssClass(item.RequestStatus)">@RequestStatuses.GetDisplayLabel(item.RequestStatus)</span></td>
                         <td><a asp-page="/SAPAuthorization/Details" asp-route-id="@item.RequestID" class="btn btn-outline btn-sm">View Details</a></td>

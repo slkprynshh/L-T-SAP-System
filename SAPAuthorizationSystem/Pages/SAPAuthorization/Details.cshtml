@@ -32,6 +32,7 @@
             <h2 class="section-heading__title">Approval Workflow Timeline</h2>
         </div>
     </div>
+    @{ ViewData["HideApproverPsNo"] = true; }
     <partial name="_ApprovalTimeline" model="d.Timeline" />
 </section>
 
